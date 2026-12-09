@@ -3,12 +3,19 @@
 
 {% block content %}
 <div class="max-w-7xl mx-auto space-y-8">
-    <div class="flex justify-between items-center bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-xl">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-xl">
         <div>
             <h1 class="text-2xl font-black text-white tracking-tight">Form & Stream Analysis</h1>
-            <p class="text-xs text-slate-400 mt-1">Granular breakdown of ream collections across grades and streams for {{ selected_term }}.</p>
+            <p class="text-xs text-slate-400 mt-1">Granular breakdown of ream collections across grades and streams for {{ selected_term }} ({{ selected_year }}).</p>
         </div>
-        <form method="GET">
+        <form method="GET" class="flex items-center gap-3">
+            <!-- Added: Academic Year Dropdown -->
+            <select name="year" onchange="this.form.submit()" class="bg-slate-950 border border-slate-700 text-xs text-white px-3 py-2 rounded-xl focus:outline-none focus:border-indigo-500">
+                <option value="2026" {% if selected_year == '2026' %}selected{% endif %}>2026 Academic Year</option>
+                <option value="2027" {% if selected_year == '2027' %}selected{% endif %}>2027 Academic Year</option>
+            </select>
+
+            <!-- Preserved Untouched: Academic Term Dropdown -->
             <select name="term" onchange="this.form.submit()" class="bg-slate-950 border border-slate-700 text-xs text-white px-3 py-2 rounded-xl focus:outline-none focus:border-indigo-500">
                 <option value="Term 1" {% if selected_term == 'Term 1' %}selected{% endif %}>Term 1</option>
                 <option value="Term 2" {% if selected_term == 'Term 2' %}selected{% endif %}>Term 2</option>
