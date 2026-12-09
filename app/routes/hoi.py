@@ -49,8 +49,8 @@ def dashboard():
     total_collected_reams = t1_submitted + t2_submitted + t3_submitted
     total_collected_sheets = total_collected_reams * 500
 
-    # Calculate Exam Office Issued Reams
-    requisitions = ExamRequisition.query.filter_by(school_id=school_id).all()
+    # Calculate Exam Office Issued Reams strictly for the selected academic year
+    requisitions = ExamRequisition.query.filter_by(school_id=school_id, academic_year=selected_year).all()
     total_issued_sheets = sum(
         r.full_reams_to_issue * 500 
         for r in requisitions 

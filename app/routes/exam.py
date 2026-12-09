@@ -9,12 +9,21 @@ exam_bp = Blueprint('exam', __name__)
 @login_required
 def dashboard():
     school_id = current_user.school_id
-    requisitions = ExamRequisition.query.filter_by(school_id=school_id).order_by(ExamRequisition.date_requested.desc()).all()
     
-    # 1. Calculate Total Collected summing collections independently per term (case-insensitive)
-    t1_submitted = Student.query.filter_by(school_id=school_id).filter(db.func.lower(Student.term_1_status) == 'submitted').count()
-    t2_submitted = Student.query.filter_by(school_id=school_id).filter(db.func.lower(Student.term_2_status) == 'submitted').count()
-    t3_submitted = Student.query.filter_by(school_id=school_id).filter(db.func.lower(Student.term_3_status) == 'submitted').count()
+    # Get the school's active academic year so requisitions only affect the current year
+    setting = SchoolSetting.query.filter_by(school_id=school_id).first()
+    active_year = setting.current_academic_year if setting and setting.current_academic_year else '2026'
+    
+    # Fetch requisitions strictly for the active academic year
+    requisitions = ExamRequisition.query.filter_by(
+        school_id=school_id,
+        academic_year=active_year
+    ).order_by(ExamRequisition.date_requested.desc()).all()
+    
+    # 1. Calculate Total Collected for the active academic year (case-insensitive)
+    t1_submitted = Student.query.filter_by(school_id=school_id, academic_year=active_year).filter(db.func.lower(Student.term_1_status) == 'submitted').count()
+    t2_submitted = Student.query.filter_by(school_id=school_id, academic_year=active_year).filter(db.func.lower(Student.term_2_status) == 'submitted').count()
+    t3_submitted = Student.query.filter_by(school_id=school_id, academic_year=active_year).filter(db.func.lower(Student.term_3_status) == 'submitted').count()
     
     total_collected_reams = t1_submitted + t2_submitted + t3_submitted
     total_collected = total_collected_reams * 500
@@ -66,6 +75,7 @@ def dashboard():
 
         new_req = ExamRequisition(
             school_id=school_id,
+            academic_year=active_year,  # Tag requisition with the active academic year
             department_subject=request.form.get('department_subject'),
             teacher_name=request.form.get('teacher_name'),
             purpose=request.form.get('purpose'),
@@ -100,8 +110,12 @@ def disburse_loose():
     school_id = current_user.school_id
     sheets_requested = int(request.form.get('sheets_requested', 0))
     
-    # Recalculate loose leftovers securely
-    requisitions = ExamRequisition.query.filter_by(school_id=school_id).all()
+    # Get the school's active academic year
+    setting = SchoolSetting.query.filter_by(school_id=school_id).first()
+    active_year = setting.current_academic_year if setting and setting.current_academic_year else '2026'
+    
+    # Recalculate loose leftovers securely for the active academic year
+    requisitions = ExamRequisition.query.filter_by(school_id=school_id, academic_year=active_year).all()
     current_loose_leftovers = sum(
         r.leftover_loose_sheets for r in requisitions 
         if r.status in ['Pending', 'Approved', 'Issued'] and not r.is_loose_disbursement
@@ -113,6 +127,7 @@ def disburse_loose():
 
     new_disburse = ExamRequisition(
         school_id=school_id,
+        academic_year=active_year,  # Tag loose disbursement with the active academic year
         department_subject=request.form.get('department_subject'),
         teacher_name=request.form.get('teacher_name'),
         purpose=request.form.get('purpose'),
@@ -130,5 +145,3 @@ def disburse_loose():
     db.session.commit()
     flash(f'Successfully disbursed {sheets_requested} loose sheets from the store pool!', 'success')
     return redirect(url_for('exam.dashboard'))
-
-

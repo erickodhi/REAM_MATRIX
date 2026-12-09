@@ -97,6 +97,7 @@ class ExamRequisition(db.Model):
     
     id = db.Column(db.Integer, primary_key=True)
     school_id = db.Column(db.Integer, db.ForeignKey('school.id'), nullable=False)
+    academic_year = db.Column(db.String(20), nullable=False, default='2026')  # Added: Isolates requisitions per year
     
     department_subject = db.Column(db.String(150), nullable=False)
     teacher_name = db.Column(db.String(100), nullable=False)
@@ -125,6 +126,7 @@ class StoreCollection(db.Model):
     
     id = db.Column(db.Integer, primary_key=True)
     school_id = db.Column(db.Integer, db.ForeignKey('school.id'), nullable=False)
+    academic_year = db.Column(db.String(20), nullable=False, default='2026')  # Added: Isolates store additions per year
     
     sheets_added = db.Column(db.Integer, nullable=False)  # Total sheets or reams converted to sheets
     date_collected = db.Column(db.DateTime, default=datetime.utcnow)

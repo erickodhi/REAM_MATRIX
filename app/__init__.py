@@ -3,6 +3,7 @@ from flask import Flask, redirect, url_for, flash, request
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
 from flask_login import LoginManager, current_user
+from sqlalchemy import inspect, text  # Added: Safely checks & updates existing SQLite tables without data loss
 from .models import db, User, School
 from .routes.hoi import hoi_bp
 from app.routes.exam import exam_bp  # Correct: looks inside the app package
@@ -52,5 +53,22 @@ def create_app():
     app.register_blueprint(ream_collection_bp)
     app.register_blueprint(hoi_bp)
     app.register_blueprint(exam_bp, url_prefix='/exam')
+
+    # Safely add academic_year column to existing tables if missing (keeps all existing records intact)
+    with app.app_context():
+        inspector = inspect(db.engine)
+        existing_tables = inspector.get_table_names()
+
+        if 'exam_requisitions' in existing_tables:
+            cols = [c['name'] for c in inspector.get_columns('exam_requisitions')]
+            if 'academic_year' not in cols:
+                db.session.execute(text("ALTER TABLE exam_requisitions ADD COLUMN academic_year VARCHAR(20) NOT NULL DEFAULT '2026'"))
+                db.session.commit()
+
+        if 'store_collections' in existing_tables:
+            cols = [c['name'] for c in inspector.get_columns('store_collections')]
+            if 'academic_year' not in cols:
+                db.session.execute(text("ALTER TABLE store_collections ADD COLUMN academic_year VARCHAR(20) NOT NULL DEFAULT '2026'"))
+                db.session.commit()
     
     return app
