@@ -85,6 +85,7 @@
                     <tr class="bg-slate-900/50 border-b border-slate-700 text-xs uppercase tracking-wider text-slate-400">
                         <th class="p-4">School Name</th>
                         <th class="p-4">Code</th>
+                        <th class="p-4">Admin Username</th>
                         <th class="p-4">Subscription Status</th>
                         <th class="p-4">Students Enrolled</th>
                         <th class="p-4">Actions / Management</th>
@@ -92,9 +93,13 @@
                 </thead>
                 <tbody class="divide-y divide-slate-700 text-sm">
                     {% for school in schools %}
+                    {% set admin_user = school.users | selectattr('role', 'equalto', 'school_admin') | first %}
                     <tr class="hover:bg-slate-750 transition">
                         <td class="p-4 font-medium text-white">{{ school.name }}</td>
                         <td class="p-4 text-slate-300 font-mono">{{ school.code }}</td>
+                        <td class="p-4 text-indigo-300 font-mono">
+                            {{ admin_user.username if admin_user else '—' }}
+                        </td>
                         <td class="p-4">
                             {% if school.is_active %}
                                 <span class="px-2.5 py-1 bg-emerald-900/40 border border-emerald-500/50 text-emerald-300 text-xs font-semibold rounded-full">Active</span>
@@ -132,7 +137,7 @@
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="5" class="p-6 text-center text-slate-400">No schools registered yet. Get started by onboarding one above.</td>
+                        <td colspan="6" class="p-6 text-center text-slate-400">No schools registered yet. Get started by onboarding one above.</td>
                     </tr>
                     {% endfor %}
                 </tbody>
