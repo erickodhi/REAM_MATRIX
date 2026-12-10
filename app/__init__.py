@@ -60,7 +60,7 @@ def create_app():
     app.register_blueprint(hoi_bp)
     app.register_blueprint(exam_bp, url_prefix='/exam')
 
-    # Ensure tables exist on the persistent disk, and safely add academic_year column if missing
+    # Ensure tables exist on the persistent disk, safely add academic_year if missing, and seed initial Super Admin
     with app.app_context():
         db.create_all()
         inspector = inspect(db.engine)
@@ -77,5 +77,12 @@ def create_app():
             if 'academic_year' not in cols:
                 db.session.execute(text("ALTER TABLE store_collections ADD COLUMN academic_year VARCHAR(20) NOT NULL DEFAULT '2026'"))
                 db.session.commit()
+
+        # Create initial Super Admin if none exists on the fresh disk
+        if not User.query.filter_by(role='super_admin').first():
+            admin = User(username='superadmin', role='super_admin')
+            admin.set_password('Admin@2026')
+            db.session.add(admin)
+            db.session.commit()
     
     return app
