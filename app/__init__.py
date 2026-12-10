@@ -16,7 +16,13 @@ def create_app():
     
     # Configurations
     app.config['SECRET_KEY'] = 'your-super-secret-key-change-this'
-    app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///ream_matrix.db'
+    
+    # Use Render's persistent disk (/var/data) in production; fall back to local SQLite on your laptop
+    if os.path.exists('/var/data'):
+        app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:////var/data/ream_matrix.db'
+    else:
+        app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///ream_matrix.db'
+        
     app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
     
     # Initialize extensions
@@ -54,8 +60,9 @@ def create_app():
     app.register_blueprint(hoi_bp)
     app.register_blueprint(exam_bp, url_prefix='/exam')
 
-    # Safely add academic_year column to existing tables if missing (keeps all existing records intact)
+    # Ensure tables exist on the persistent disk, and safely add academic_year column if missing
     with app.app_context():
+        db.create_all()
         inspector = inspect(db.engine)
         existing_tables = inspector.get_table_names()
 
