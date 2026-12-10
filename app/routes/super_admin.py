@@ -106,15 +106,24 @@ def reset_admin_password(school_id):
 @super_admin_required
 def edit_school(school_id):
     school = School.query.get_or_404(school_id)
+    admin_user = User.query.filter_by(school_id=school.id, role='school_admin').first()
     
     if request.method == 'POST':
-        school_name = request.form.get('school_name')
-        school_code = request.form.get('school_code')
+        school_name = request.form.get('school_name', '').strip()
+        school_code = request.form.get('school_code', '').strip()
+        admin_username = request.form.get('admin_username', '').strip()
         
         existing_school = School.query.filter_by(code=school_code).first()
         if existing_school and existing_school.id != school.id:
             flash('School code already taken by another institution.', 'danger')
             return redirect(url_for('super_admin.edit_school', school_id=school.id))
+
+        if admin_user and admin_username and admin_username != admin_user.username:
+            existing_user = User.query.filter_by(username=admin_username).first()
+            if existing_user:
+                flash('Admin username is already taken by another user.', 'danger')
+                return redirect(url_for('super_admin.edit_school', school_id=school.id))
+            admin_user.username = admin_username
             
         school.name = school_name
         school.code = school_code
@@ -123,7 +132,7 @@ def edit_school(school_id):
         flash(f'Institution "{school.name}" updated successfully.', 'success')
         return redirect(url_for('super_admin.dashboard'))
         
-    return render_template('super_admin/edit_school.html', school=school)
+    return render_template('super_admin/edit_school.html', school=school, admin_user=admin_user)
 
 @super_admin_bp.route('/school/delete/<int:school_id>', methods=['POST'])
 @login_required
