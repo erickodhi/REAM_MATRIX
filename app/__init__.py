@@ -52,6 +52,7 @@ def create_app():
     from .routes.school_admin import school_admin_bp
     from .routes.super_admin import super_admin_bp
     from .routes.ream_collection import ream_collection_bp
+    from .routes.library import library_bp  # Phase 1: Library & Book Handover Blueprint
     
     app.register_blueprint(auth_bp)
     app.register_blueprint(school_admin_bp)
@@ -59,6 +60,7 @@ def create_app():
     app.register_blueprint(ream_collection_bp)
     app.register_blueprint(hoi_bp)
     app.register_blueprint(exam_bp, url_prefix='/exam')
+    app.register_blueprint(library_bp)  # Phase 1: Registers /library routes
 
     # Ensure tables exist on the persistent disk, safely add academic_year if missing, and seed initial Super Admin
     with app.app_context():

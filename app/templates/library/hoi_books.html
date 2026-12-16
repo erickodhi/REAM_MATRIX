@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HOI Book Procurement & Handover Registry - Ream Matrix</title>
+    <!-- Tailwind CSS CDN matching existing Ream Matrix styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @keyframes blinkRedPopup {
+            0%, 100% {
+                background-color: rgba(127, 29, 29, 0.92);
+                border-color: rgb(248, 113, 113);
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.8);
+            }
+            50% {
+                background-color: rgba(220, 38, 38, 0.98);
+                border-color: rgb(254, 202, 202);
+                box-shadow: 0 0 28px 6px rgba(239, 68, 68, 0.95);
+            }
+        }
+
+        .blink-red-popup {
+            animation: blinkRedPopup 0.85s infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-100 min-h-screen">
+
+    <!-- Top Navigation Bar -->
+    <nav class="bg-slate-800 border-b border-slate-700 px-6 py-4 flex flex-wrap justify-between items-center gap-4">
+        <div>
+            <h1 class="text-xl font-bold tracking-wider text-indigo-400">REAM MATRIX // {{ school.name | upper }}</h1>
+            <p class="text-xs text-slate-400">
+                Principal (HOI) Book Registry • Academic Year: <span class="text-white font-semibold">{{ settings.current_academic_year }}</span>
+            </p>
+        </div>
+        <div class="flex items-center space-x-3">
+            <!-- Link back to main HOI Ream Dashboard -->
+            <a href="{{ url_for('hoi.dashboard') }}" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 text-sm font-medium rounded-lg transition">
+                ← HOI Dashboard
+            </a>
+            <!-- Quick jump to live Library Shelf view -->
+            <a href="{{ url_for('library.dashboard') }}" class="px-3 py-1.5 bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-500/40 text-indigo-200 text-sm font-medium rounded-lg transition">
+                View Library Stock
+            </a>
+            <a href="{{ url_for('auth.logout') }}" class="px-3 py-1.5 bg-red-600 hover:bg-red-500 text-white text-sm font-medium rounded-lg transition">
+                Logout
+            </a>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-6 py-8">
+        <!-- Flash Messages -->
+        {% set danger_messages = [] %}
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    {% if category == 'danger' %}
+                        {% set _ = danger_messages.append(message) %}
+                    {% endif %}
+                    <div class="mb-6 p-4 rounded-lg text-sm {% if category == 'danger' %}bg-red-900/80 border border-red-400 text-red-100 font-semibold blink-red-popup{% elif category == 'warning' %}bg-red-900/50 border border-red-500 text-red-200{% elif category == 'success' %}bg-emerald-900/50 border border-emerald-500 text-emerald-200{% else %}bg-sky-900/50 border border-sky-500 text-sky-200{% endif %}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- LEFT COLUMN: Register New Book Stock Form -->
+            <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 shadow-xl h-fit">
+                <h2 class="text-lg font-bold text-white mb-1">Log New Book Stock</h2>
+                <p class="text-xs text-slate-400 mb-5">
+                    Step 1 of 3: Register newly purchased textbooks. Once logged, the School Admin will assign serial numbers before handover to the Librarian.
+                </p>
+
+                <form method="POST" action="{{ url_for('library.hoi_books') }}" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Book Title *</label>
+                        <input type="text" name="title" placeholder="e.g. KLB Secondary Biology Form 2" required
+                               class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:border-indigo-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Subject / Department <span class="text-slate-500 lowercase">(optional)</span></label>
+                        <input type="text" name="subject" placeholder="e.g. Biology"
+                               class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:border-indigo-500">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Quantity Purchased *</label>
+                            <input type="number" name="expected_qty" min="1" placeholder="e.g. 150" required
+                                   class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white font-mono focus:outline-none focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Unit Cost (KES)</label>
+                            <input type="number" step="0.01" min="0" name="replacement_cost" placeholder="e.g. 850"
+                                   class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white font-mono focus:outline-none focus:border-indigo-500">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold rounded-lg transition shadow-lg shadow-indigo-600/20">
+                        + Register Book Batch
+                    </button>
+                </form>
+            </div>
+
+            <!-- RIGHT COLUMN: Handover Tracking Ledger -->
+            <div class="lg:col-span-2 bg-slate-800 rounded-xl border border-slate-700 shadow-xl overflow-hidden" id="hoi-ledger-pagination-root" data-page-size="3">
+                <div class="p-6 border-b border-slate-700 flex flex-wrap justify-between items-center gap-2">
+                    <div>
+                        <h2 class="text-lg font-bold text-white">Book Handover & Verification Ledger</h2>
+                        <p class="text-xs text-slate-400">Real-time tracking from Principal entry → Admin serialization → Librarian confirmation.</p>
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                        <span class="px-3 py-1 bg-slate-900 border border-slate-700 rounded-full text-xs text-slate-300">
+                            Total Batches: <strong class="text-white">{{ batches | length }}</strong>
+                        </span>
+                        {% if current_user.role == 'hoi' and batches | length > 0 %}
+                        <button type="button"
+                                onclick="openClearAllBooksModal()"
+                                class="px-3 py-1 bg-red-950/70 hover:bg-red-900 text-red-200 border border-red-500/50 rounded-full text-xs font-semibold transition">
+                            Clear All Books
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse whitespace-nowrap">
+                        <thead>
+                            <tr class="bg-slate-900/60 border-b border-slate-700 text-xs uppercase tracking-wider text-slate-400">
+                                <th class="p-4">Book Title</th>
+                                <th class="p-4 text-center">Expected</th>
+                                <th class="p-4 text-center">Serialized</th>
+                                <th class="p-4 text-center">Received</th>
+                                <th class="p-4 text-center">Handover Status</th>
+                                <th class="p-4 text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-700 text-sm">
+                            {% for batch in batches %}
+                            <tr class="hover:bg-slate-750 transition hoi-ledger-row">
+                                <td class="p-4">
+                                    <div class="font-semibold text-white">{{ batch.title }}</div>
+                                    <div class="text-xs text-slate-400">
+                                        {% if batch.subject %}{{ batch.subject }} • {% endif %}
+                                        Logged {{ batch.created_at.strftime('%d %b %Y') }}
+                                    </div>
+                                </td>
+                                <td class="p-4 text-center font-mono text-white">{{ batch.expected_qty }}</td>
+                                <td class="p-4 text-center font-mono text-indigo-300">{{ batch.serialized_qty }}</td>
+                                <td class="p-4 text-center font-mono {% if batch.received_qty > 0 and batch.received_qty != batch.expected_qty %}text-amber-400 font-bold{% else %}text-emerald-300{% endif %}">
+                                    {{ batch.received_qty }}
+                                </td>
+                                <td class="p-4 text-center">
+                                    <!-- Color-coded handover status badges -->
+                                    {% if batch.status == 'submitted_to_library' %}
+                                        <span class="px-2.5 py-1 text-xs font-semibold rounded-full bg-emerald-900/50 text-emerald-300 border border-emerald-500/40">
+                                            Submitted to the Library
+                                        </span>
+                                    {% elif batch.status == 'not_received' %}
+                                        <span class="px-2.5 py-1 text-xs font-semibold rounded-full bg-red-900/50 text-red-300 border border-red-500/40">
+                                            Not Yet Received in Library
+                                        </span>
+                                    {% else %}
+                                        <span class="px-2.5 py-1 text-xs font-semibold rounded-full bg-amber-900/50 text-amber-300 border border-amber-500/40">
+                                            Pending Serials (Admin)
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td class="p-4 text-center">
+                                    {% if batch.status == 'pending_serials' and (batch.serialized_qty or 0) == 0 %}
+                                        <div class="inline-flex items-center gap-2">
+                                            <button type="button"
+                                                    data-batch-id="{{ batch.id }}"
+                                                    data-title="{{ batch.title }}"
+                                                    data-subject="{{ batch.subject or '' }}"
+                                                    data-expected-qty="{{ batch.expected_qty }}"
+                                                    data-replacement-cost="{{ batch.replacement_cost if batch.replacement_cost is not none else 0 }}"
+                                                    onclick="openEditBatchModal(this)"
+                                                    class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 border border-indigo-500/40 transition">
+                                                Edit
+                                            </button>
+                                            <form method="POST"
+                                                  action="{{ url_for('library.delete_hoi_book', batch_id=batch.id) }}"
+                                                  class="inline"
+                                                  onsubmit="return confirm('Delete book batch &quot;{{ batch.title }}&quot;?');">
+                                                <button type="submit"
+                                                        class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-red-900/50 hover:bg-red-800/70 text-red-200 border border-red-500/40 transition">
+                                                    Delete
+                                                </button>
+                                            </form>
+                                        </div>
+                                    {% else %}
+                                        <span class="text-xs text-slate-500">Locked</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="6" class="p-8 text-center text-slate-400">
+                                    No book batches registered yet. Use the form on the left to log new books.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                {% if batches | length > 3 %}
+                <div class="px-6 py-3 bg-slate-900/60 border-t border-slate-700 flex items-center justify-between gap-4 text-xs text-slate-300">
+                    <span id="hoi-ledger-page-info">Showing 1–3 of {{ batches | length }}</span>
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="hoi-ledger-prev-btn"
+                                class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 font-semibold hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition"
+                                disabled>
+                            Previous
+                        </button>
+                        <button type="button" id="hoi-ledger-next-btn"
+                                class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed transition">
+                            Next
+                        </button>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </main>
+
+    <!-- Edit HOI Book Batch Modal -->
+    <div id="editBatchModal"
+         class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"
+         onclick="if (event.target === this) closeEditBatchModal()">
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-md p-6">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-700">
+                <h3 class="text-base font-bold text-white">Edit Book Batch</h3>
+                <button type="button" onclick="closeEditBatchModal()" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-700 text-slate-300 text-sm font-bold">
+                    ✕
+                </button>
+            </div>
+
+            <form id="editBatchForm" method="POST" action="" class="space-y-4 pt-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Book Title *</label>
+                    <input type="text" id="editBatchTitle" name="title" required
+                           class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:border-indigo-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Subject / Department</label>
+                    <input type="text" id="editBatchSubject" name="subject"
+                           class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:border-indigo-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Quantity Purchased *</label>
+                        <input type="number" id="editBatchQty" name="expected_qty" min="1" required
+                               class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white font-mono focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Unit Cost (KES)</label>
+                        <input type="number" id="editBatchCost" step="0.01" min="0" name="replacement_cost"
+                               class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white font-mono focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeEditBatchModal()" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-sm font-semibold">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold">
+                        Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- HOI-Only Clear All Book Batches & Copies Modal -->
+    {% if current_user.role == 'hoi' %}
+    <div id="clearAllBooksModal"
+         class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"
+         onclick="if (event.target === this) closeClearAllBooksModal()">
+        <div class="bg-slate-800 border border-red-500/40 rounded-2xl shadow-2xl w-full max-w-md p-6">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-700">
+                <h3 class="text-base font-bold text-red-300">Clear All Book Batches &amp; Copies</h3>
+                <button type="button" onclick="closeClearAllBooksModal()" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-700 text-slate-300 text-sm font-bold">
+                    ✕
+                </button>
+            </div>
+
+            <form method="POST" action="{{ url_for('library.clear_all_hoi_books') }}" class="space-y-4 pt-4">
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    This permanently deletes all registered book batches and serialized copies for your school. It will be blocked automatically if any book copy is currently <strong class="text-amber-300">issued</strong> or <strong class="text-red-300">lost</strong>.
+                </p>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
+                        Type <span class="font-mono text-red-300">CLEAR</span> to confirm *
+                    </label>
+                    <input type="text"
+                           name="confirm_clear"
+                           id="clearAllConfirmInput"
+                           required
+                           placeholder="Type CLEAR"
+                           class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white font-mono focus:outline-none focus:border-red-500">
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeClearAllBooksModal()" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-sm font-semibold">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white text-sm font-semibold">
+                        Clear All Books
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if danger_messages | length > 0 %}
+    <!-- Blinking Red Pop-Up Warning Modal When Clear/Delete Is Blocked -->
+    <div id="blockedAlertPopupModal"
+         class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4"
+         onclick="if (event.target === this) closeBlockedAlertPopupModal()">
+        <div class="blink-red-popup border-2 rounded-2xl shadow-2xl w-full max-w-md p-6 text-white">
+            <div class="flex items-center justify-between pb-3 border-b border-red-300/40">
+                <h3 class="text-base font-extrabold tracking-wide uppercase text-white">
+                    ⚠ Action Blocked — Active Issued / Lost Books
+                </h3>
+                <button type="button" onclick="closeBlockedAlertPopupModal()" class="px-2.5 py-1 rounded-lg bg-red-950/80 hover:bg-red-900 text-red-100 text-sm font-bold border border-red-300/40">
+                    ✕
+                </button>
+            </div>
+
+            <div class="space-y-3 pt-4 text-sm text-red-50">
+                {% for msg in danger_messages %}
+                    <p class="leading-relaxed font-medium">{{ msg }}</p>
+                {% endfor %}
+            </div>
+
+            <div class="flex justify-end pt-5">
+                <button type="button" onclick="closeBlockedAlertPopupModal()" class="px-4 py-2 rounded-lg bg-white text-red-900 hover:bg-red-100 text-sm font-bold transition">
+                    Acknowledge &amp; Close
+                </button>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <script>
+        const EDIT_BATCH_URL_TEMPLATE = "{{ url_for('library.edit_hoi_book', batch_id=0) }}";
+
+        function openEditBatchModal(btn) {
+            const modal = document.getElementById('editBatchModal');
+            const form = document.getElementById('editBatchForm');
+            if (!modal || !form || !btn) return;
+
+            const batchId = btn.dataset.batchId;
+            form.action = EDIT_BATCH_URL_TEMPLATE.replace('/0/', `/${batchId}/`);
+
+            document.getElementById('editBatchTitle').value = btn.dataset.title || '';
+            document.getElementById('editBatchSubject').value = btn.dataset.subject || '';
+            document.getElementById('editBatchQty').value = btn.dataset.expectedQty || '1';
+            document.getElementById('editBatchCost').value = btn.dataset.replacementCost || '0';
+
+            modal.classList.remove('hidden');
+        }
+
+        function closeEditBatchModal() {
+            const modal = document.getElementById('editBatchModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function openClearAllBooksModal() {
+            const modal = document.getElementById('clearAllBooksModal');
+            const input = document.getElementById('clearAllConfirmInput');
+            if (input) input.value = '';
+            if (modal) modal.classList.remove('hidden');
+            if (input) setTimeout(() => input.focus(), 30);
+        }
+
+        function closeClearAllBooksModal() {
+            const modal = document.getElementById('clearAllBooksModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function closeBlockedAlertPopupModal() {
+            const modal = document.getElementById('blockedAlertPopupModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        (function () {
+            const root = document.getElementById('hoi-ledger-pagination-root');
+            if (!root) return;
+
+            const pageSize = parseInt(root.dataset.pageSize || '3', 10);
+            const rows = Array.from(root.querySelectorAll('.hoi-ledger-row'));
+            const prevBtn = document.getElementById('hoi-ledger-prev-btn');
+            const nextBtn = document.getElementById('hoi-ledger-next-btn');
+            const infoEl = document.getElementById('hoi-ledger-page-info');
+
+            if (!rows.length || !prevBtn || !nextBtn || !infoEl) return;
+
+            let currentPage = 0;
+            const totalPages = Math.ceil(rows.length / pageSize);
+
+            function renderLedgerPage() {
+                const start = currentPage * pageSize;
+                const end = Math.min(start + pageSize, rows.length);
+
+                rows.forEach((row, idx) => {
+                    row.classList.toggle('hidden', idx < start || idx >= end);
+                });
+
+                infoEl.textContent = `Showing ${start + 1}–${end} of ${rows.length}`;
+                prevBtn.disabled = currentPage <= 0;
+                nextBtn.disabled = currentPage >= totalPages - 1;
+            }
+
+            prevBtn.addEventListener('click', function () {
+                if (currentPage > 0) {
+                    currentPage -= 1;
+                    renderLedgerPage();
+                }
+            });
+
+            nextBtn.addEventListener('click', function () {
+                if (currentPage < totalPages - 1) {
+                    currentPage += 1;
+                    renderLedgerPage();
+                }
+            });
+
+            renderLedgerPage();
+        })();
+    </script>
+
+</body>
+</html>

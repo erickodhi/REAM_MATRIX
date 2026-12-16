@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Serialization - Ream Matrix</title>
+    <!-- Tailwind CSS CDN matching existing Ream Matrix styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen flex flex-col text-slate-100 antialiased selection:bg-indigo-500/30 selection:text-indigo-200 bg-gradient-to-br from-[#060b16] via-[#0b1324] to-[#0f172a]">
+
+    <!-- Top Navigation Bar -->
+    <nav class="sticky top-0 z-30 bg-slate-900/80 backdrop-blur-md border-b border-slate-800/90 px-6 py-4 flex flex-wrap justify-between items-center gap-4">
+        <div class="flex items-center gap-3.5">
+            <button type="button" onclick="toggleSidebar()"
+                    class="px-3 py-1.5 bg-slate-800/90 hover:bg-slate-700/90 border border-slate-700/80 text-slate-200 text-sm font-medium rounded-lg transition"
+                    aria-label="Toggle Sidebar">
+                ☰
+            </button>
+            <div>
+                <h1 class="text-xl font-bold tracking-wider text-indigo-400">REAM MATRIX // {{ school.name | upper }}</h1>
+                <p class="text-xs text-slate-400">
+                    School Admin Book Serialization • Academic Year: <span class="text-white font-semibold">{{ settings.current_academic_year }}</span>
+                </p>
+            </div>
+        </div>
+        <div class="flex items-center space-x-3">
+            <!-- Return link to main School Admin Dashboard -->
+            <a href="{{ url_for('school_admin.dashboard') }}" class="px-3 py-1.5 bg-slate-800/90 hover:bg-slate-700/90 border border-slate-700/80 text-slate-200 text-sm font-medium rounded-lg transition">
+                ← School Admin Dashboard
+            </a>
+            <a href="{{ url_for('auth.logout') }}" class="px-3 py-1.5 bg-red-600/90 hover:bg-red-500 text-white text-sm font-medium rounded-lg transition">
+                Logout
+            </a>
+        </div>
+    </nav>
+
+    <!-- Workspace Layout: Sizeable Sidebar + Main Content -->
+    <div class="flex-1 flex flex-col lg:flex-row">
+
+        <!-- SIZEABLE LEFT SIDEBAR -->
+        <aside id="serializeSidebar" class="w-full lg:w-72 shrink-0 bg-slate-900/65 backdrop-blur-sm border-b lg:border-b-0 lg:border-r border-slate-800/90 p-5 flex flex-col justify-between gap-6">
+            <div class="space-y-5">
+                <div>
+                    <p class="text-[11px] font-bold uppercase tracking-widest text-indigo-400 mb-1">Serialization Actions</p>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        Step 2 of 3: Open the serial generator form or inspect batch and copy logs in a clean pop-up.
+                    </p>
+                </div>
+
+                <!-- Primary Pop-Up Form Trigger -->
+                <button type="button" onclick="openModal('assignSerialModal')"
+                        class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold rounded-xl transition shadow-lg shadow-indigo-950/60 flex items-center justify-between">
+                    <span>Assign Serial Numbers</span>
+                    <span class="text-[11px] font-medium bg-indigo-500/30 border border-indigo-400/30 px-2 py-0.5 rounded-md">Pop-Up Form</span>
+                </button>
+
+                <!-- Pop-Up Panel Triggers -->
+                <div class="space-y-2 pt-3 border-t border-slate-800">
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Pop-Up Panels</p>
+                    <button type="button" onclick="openModal('batchProgressModal')"
+                            class="w-full py-2.5 px-3.5 bg-slate-800/75 hover:bg-slate-800 border border-slate-700/70 text-slate-200 text-xs font-semibold rounded-lg transition flex items-center justify-between">
+                        <span>HOI Book Batches</span>
+                        <span class="font-mono text-indigo-300 bg-slate-900/80 px-2 py-0.5 rounded">{{ batches | length }}</span>
+                    </button>
+                    <button type="button" onclick="openModal('recentSerialsModal')"
+                            class="w-full py-2.5 px-3.5 bg-slate-800/75 hover:bg-slate-800 border border-slate-700/70 text-slate-200 text-xs font-semibold rounded-lg transition flex items-center justify-between">
+                        <span>Latest 30 Serials</span>
+                        <span class="font-mono text-emerald-300 bg-slate-900/80 px-2 py-0.5 rounded">{{ recent_copies | length }}</span>
+                    </button>
+                </div>
+
+                <!-- Subtle Metrics Box -->
+                <div class="bg-slate-950/55 border border-slate-800/90 rounded-xl p-4 space-y-2.5 text-xs">
+                    <div class="flex justify-between items-center">
+                        <span class="text-slate-400">Total HOI Batches</span>
+                        <span class="font-mono font-bold text-white">{{ batches | length }}</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-slate-400">Recent Copies</span>
+                        <span class="font-mono font-bold text-indigo-300">{{ recent_copies | length }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-[11px] text-slate-400 bg-slate-950/45 border border-slate-800/80 rounded-lg p-3">
+                Press <kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded text-[10px] text-slate-200">Esc</kbd> or click outside any pop-up to close it cleanly.
+            </div>
+        </aside>
+
+        <!-- MAIN WORKSPACE AREA -->
+        <main class="flex-1 max-w-6xl w-full mx-auto px-6 py-8">
+            <!-- Flash Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="mb-6 p-4 rounded-xl text-sm backdrop-blur-sm {% if category == 'danger' or category == 'warning' %}bg-red-950/60 border border-red-500/60 text-red-200{% elif category == 'success' %}bg-emerald-950/60 border border-emerald-500/60 text-emerald-200{% else %}bg-sky-950/60 border border-sky-500/60 text-sky-200{% endif %}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <!-- Header Action Card -->
+            <div class="bg-slate-900/70 backdrop-blur-sm border border-slate-800 rounded-2xl p-6 mb-8 shadow-2xl flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-lg font-bold text-white">Book Serialization Overview</h2>
+                    <p class="text-xs text-slate-400 mt-1">
+                        Launch the serial number generator from the sidebar or button to serialize textbooks logged by the Principal.
+                    </p>
+                </div>
+                <button type="button" onclick="openModal('assignSerialModal')"
+                        class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold rounded-xl transition shadow-lg shadow-indigo-950/60">
+                    + Assign Book Serial Numbers
+                </button>
+            </div>
+
+            <div class="space-y-6">
+                <!-- Batch Summary Table -->
+                <div class="bg-slate-900/70 backdrop-blur-sm rounded-2xl border border-slate-800 shadow-2xl overflow-hidden">
+                    <div class="p-5 border-b border-slate-800 flex items-center justify-between gap-2">
+                        <h2 class="text-base font-bold text-white">HOI Book Batches & Serialization Progress</h2>
+                        <button type="button" onclick="openModal('batchProgressModal')"
+                                class="text-xs font-semibold text-indigo-400 hover:text-indigo-300 transition">
+                            Pop-Up View ↗
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse whitespace-nowrap text-sm">
+                            <thead>
+                                <tr class="bg-slate-950/60 border-b border-slate-800 text-xs uppercase tracking-wider text-slate-400">
+                                    <th class="p-3.5">Book Title</th>
+                                    <th class="p-3.5 text-center">HOI Qty</th>
+                                    <th class="p-3.5 text-center">Serialized</th>
+                                    <th class="p-3.5 text-center">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800/80">
+                                {% for batch in batches %}
+                                <tr class="hover:bg-slate-800/40 transition">
+                                    <td class="p-3.5 font-medium text-white">{{ batch.title }}</td>
+                                    <td class="p-3.5 text-center font-mono text-slate-300">{{ batch.expected_qty }}</td>
+                                    <td class="p-3.5 text-center font-mono text-indigo-300 font-semibold">{{ batch.serialized_qty }}</td>
+                                    <td class="p-3.5 text-center">
+                                        {% if batch.status == 'submitted_to_library' %}
+                                            <span class="px-2 py-0.5 text-xs rounded bg-emerald-900/50 text-emerald-300 border border-emerald-500/40">Received by Library</span>
+                                        {% elif batch.status == 'not_received' %}
+                                            <span class="px-2 py-0.5 text-xs rounded bg-sky-900/50 text-sky-300 border border-sky-500/40">Ready for Librarian Receipt</span>
+                                        {% else %}
+                                            <span class="px-2 py-0.5 text-xs rounded bg-amber-900/50 text-amber-300 border border-amber-500/40">Needs Serials</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="4" class="p-6 text-center text-slate-400">No book batches logged by the Principal yet.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Recently Generated Serials Preview -->
+                <div class="bg-slate-900/70 backdrop-blur-sm rounded-2xl border border-slate-800 shadow-2xl overflow-hidden">
+                    <div class="p-5 border-b border-slate-800 flex items-center justify-between gap-2">
+                        <h3 class="text-sm font-bold text-white">Latest 30 Serialized Copies</h3>
+                        <button type="button" onclick="openModal('recentSerialsModal')"
+                                class="text-xs font-semibold text-indigo-400 hover:text-indigo-300 transition">
+                            Pop-Up View ↗
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse whitespace-nowrap text-xs">
+                            <thead>
+                                <tr class="bg-slate-950/60 border-b border-slate-800 uppercase tracking-wider text-slate-400">
+                                    <th class="p-3">Serial Number</th>
+                                    <th class="p-3">Book Title</th>
+                                    <th class="p-3 text-center">Current State</th>
+                                    <th class="p-3 text-center">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800/80">
+                                {% for copy in recent_copies %}
+                                <tr class="hover:bg-slate-800/40 transition">
+                                    <td class="p-3 font-mono font-bold text-indigo-300">{{ copy.serial_number }}</td>
+                                    <td class="p-3 text-slate-200">{{ copy.batch.title }}</td>
+                                    <td class="p-3 text-center">
+                                        <span class="px-2 py-0.5 rounded bg-slate-950/80 border border-slate-700/80 text-slate-300">{{ copy.status }}</span>
+                                    </td>
+                                    <td class="p-3 text-center">
+                                        {% if copy.batch.status != 'submitted_to_library' and copy.status == 'pending_receipt' %}
+                                            <div class="inline-flex items-center gap-1.5">
+                                                <button type="button"
+                                                        data-copy-id="{{ copy.id }}"
+                                                        data-serial-number="{{ copy.serial_number }}"
+                                                        data-batch-title="{{ copy.batch.title }}"
+                                                        onclick="openEditSerialModal(this)"
+                                                        class="px-2 py-1 rounded bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 border border-indigo-500/40 font-semibold transition">
+                                                    Edit
+                                                </button>
+                                                <form method="POST"
+                                                      action="{{ url_for('library.delete_serial_copy', copy_id=copy.id) }}"
+                                                      class="inline"
+                                                      onsubmit="return confirm('Delete unconfirmed serial &quot;{{ copy.serial_number }}&quot;?');">
+                                                    <button type="submit"
+                                                            class="px-2 py-1 rounded bg-red-900/50 hover:bg-red-800/70 text-red-200 border border-red-500/40 font-semibold transition">
+                                                        Delete
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        {% else %}
+                                            <span class="text-[11px] text-slate-500">Confirmed / Locked</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="4" class="p-6 text-center text-slate-400">No serial numbers assigned yet.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- POP-UP MODAL 1: Assign Book Serial Numbers Form -->
+    <div id="assignSerialModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="handleBackdropClick(event, 'assignSerialModal')">
+        <div class="bg-slate-900 border border-slate-700/90 rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6">
+            <div class="flex items-start justify-between gap-4 pb-4 border-b border-slate-800">
+                <div>
+                    <h2 class="text-lg font-bold text-white">Assign Book Serial Numbers</h2>
+                    <p class="text-xs text-slate-400 mt-0.5">
+                        Step 2 of 3: Select a book batch logged by the Principal (HOI) and generate or paste its serial numbers for Library handover.
+                    </p>
+                </div>
+                <button type="button" onclick="closeModal('assignSerialModal')"
+                        class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-bold transition"
+                        aria-label="Close modal">
+                    ✕
+                </button>
+            </div>
+
+            <form method="POST" action="{{ url_for('library.admin_serialize') }}" class="space-y-4 pt-5" onsubmit="clearActiveModalStorage()">
+                <!-- Dropdown of HOI-entered Book Batches -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Select Book Batch *</label>
+                    <select name="batch_id" required class="w-full px-3 py-2 bg-slate-950/80 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:border-indigo-500">
+                        <option value="">-- Choose Book Title --</option>
+                        {% for batch in batches %}
+                            <option value="{{ batch.id }}">
+                                {{ batch.title }} (Serialized: {{ batch.serialized_qty }}/{{ batch.expected_qty }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Mode Switcher: Auto-Range vs Manual List -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Serialization Method</label>
+                    <select name="mode" id="serialMode" onchange="toggleSerialMode()" class="w-full px-3 py-2 bg-slate-950/80 border border-slate-700 rounded-lg text-sm text-indigo-300 font-medium">
+                        <option value="range">Auto-Generate Sequential Range (Fastest)</option>
+                        <option value="manual">Paste / Type Custom Serial Numbers</option>
+                    </select>
+                </div>
+
+                <!-- OPTION A: Auto-Range Inputs -->
+                <div id="rangeFields" class="space-y-3 bg-slate-950/60 p-4 rounded-xl border border-slate-800">
+                    <div>
+                        <label class="block text-xs text-slate-300 mb-1">Serial Prefix *</label>
+                        <input type="text" name="prefix" placeholder="e.g. BIO-F2-" class="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded text-sm text-white font-mono">
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="block text-xs text-slate-300 mb-1">Start #</label>
+                            <input type="number" name="start_num" value="1" min="1" class="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-sm text-white font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-300 mb-1">Count</label>
+                            <input type="number" name="count" placeholder="150" min="1" class="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-sm text-white font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-300 mb-1">Digits</label>
+                            <input type="number" name="pad_digits" value="3" min="1" max="6" class="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-sm text-white font-mono">
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-slate-400">Example: Prefix <code class="text-indigo-300">BIO-F2-</code>, Start <code class="text-indigo-300">1</code>, Digits <code class="text-indigo-300">3</code> generates <code class="text-emerald-300">BIO-F2-001</code>, <code class="text-emerald-300">BIO-F2-002</code>...</p>
+                </div>
+
+                <!-- OPTION B: Manual Paste Box -->
+                <div id="manualFields" class="hidden space-y-2 bg-slate-950/60 p-4 rounded-xl border border-slate-800">
+                    <label class="block text-xs text-slate-300 mb-1">Enter Serial Numbers (One per line or comma-separated)</label>
+                    <textarea name="manual_serials" rows="5" placeholder="BIO-F2-001
+BIO-F2-002
+BIO-F2-003" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded text-xs text-white font-mono"></textarea>
+                </div>
+
+                <div class="flex items-center justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeModal('assignSerialModal')"
+                            class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold rounded-lg transition">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold rounded-lg transition shadow-lg shadow-indigo-950/60">
+                        Generate & Save Serial Numbers
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- POP-UP MODAL 2: HOI Book Batches Progress -->
+    <div id="batchProgressModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="handleBackdropClick(event, 'batchProgressModal')">
+        <div class="bg-slate-900 border border-slate-700/90 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[85vh] overflow-hidden flex flex-col">
+            <div class="p-5 border-b border-slate-800 flex items-center justify-between gap-4">
+                <h2 class="text-base font-bold text-white">HOI Book Batches & Serialization Progress</h2>
+                <button type="button" onclick="closeModal('batchProgressModal')"
+                        class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-bold transition">
+                    ✕
+                </button>
+            </div>
+            <div class="overflow-y-auto">
+                <table class="w-full text-left border-collapse whitespace-nowrap text-sm">
+                    <thead>
+                        <tr class="bg-slate-950/60 border-b border-slate-800 text-xs uppercase tracking-wider text-slate-400">
+                            <th class="p-3.5">Book Title</th>
+                            <th class="p-3.5 text-center">HOI Qty</th>
+                            <th class="p-3.5 text-center">Serialized</th>
+                            <th class="p-3.5 text-center">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800/80">
+                        {% for batch in batches %}
+                        <tr>
+                            <td class="p-3.5 font-medium text-white">{{ batch.title }}</td>
+                            <td class="p-3.5 text-center font-mono text-slate-300">{{ batch.expected_qty }}</td>
+                            <td class="p-3.5 text-center font-mono text-indigo-300 font-semibold">{{ batch.serialized_qty }}</td>
+                            <td class="p-3.5 text-center">
+                                {% if batch.status == 'submitted_to_library' %}
+                                    <span class="px-2 py-0.5 text-xs rounded bg-emerald-900/50 text-emerald-300 border border-emerald-500/40">Received by Library</span>
+                                {% elif batch.status == 'not_received' %}
+                                    <span class="px-2 py-0.5 text-xs rounded bg-sky-900/50 text-sky-300 border border-sky-500/40">Ready for Librarian Receipt</span>
+                                {% else %}
+                                    <span class="px-2 py-0.5 text-xs rounded bg-amber-900/50 text-amber-300 border border-amber-500/40">Needs Serials</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="p-6 text-center text-slate-400">No book batches logged by the Principal yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- POP-UP MODAL 3: Latest 30 Serialized Copies -->
+    <div id="recentSerialsModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="handleBackdropClick(event, 'recentSerialsModal')">
+        <div class="bg-slate-900 border border-slate-700/90 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[85vh] overflow-hidden flex flex-col">
+            <div class="p-5 border-b border-slate-800 flex items-center justify-between gap-4">
+                <h3 class="text-sm font-bold text-white">Latest 30 Serialized Copies</h3>
+                <button type="button" onclick="closeModal('recentSerialsModal')"
+                        class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-bold transition">
+                    ✕
+                </button>
+            </div>
+            <div class="overflow-y-auto">
+                <table class="w-full text-left border-collapse whitespace-nowrap text-xs">
+                    <thead>
+                        <tr class="bg-slate-950/60 border-b border-slate-800 uppercase tracking-wider text-slate-400">
+                            <th class="p-3">Serial Number</th>
+                            <th class="p-3">Book Title</th>
+                            <th class="p-3 text-center">Current State</th>
+                            <th class="p-3 text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800/80">
+                        {% for copy in recent_copies %}
+                        <tr>
+                            <td class="p-3 font-mono font-bold text-indigo-300">{{ copy.serial_number }}</td>
+                            <td class="p-3 text-slate-200">{{ copy.batch.title }}</td>
+                            <td class="p-3 text-center">
+                                <span class="px-2 py-0.5 rounded bg-slate-950/80 border border-slate-700/80 text-slate-300">{{ copy.status }}</span>
+                            </td>
+                            <td class="p-3 text-center">
+                                {% if copy.batch.status != 'submitted_to_library' and copy.status == 'pending_receipt' %}
+                                    <div class="inline-flex items-center gap-1.5">
+                                        <button type="button"
+                                                data-copy-id="{{ copy.id }}"
+                                                data-serial-number="{{ copy.serial_number }}"
+                                                data-batch-title="{{ copy.batch.title }}"
+                                                onclick="openEditSerialModal(this)"
+                                                class="px-2 py-1 rounded bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 border border-indigo-500/40 font-semibold transition">
+                                            Edit
+                                        </button>
+                                        <form method="POST"
+                                              action="{{ url_for('library.delete_serial_copy', copy_id=copy.id) }}"
+                                              class="inline"
+                                              onsubmit="return confirm('Delete unconfirmed serial &quot;{{ copy.serial_number }}&quot;?');">
+                                            <button type="submit"
+                                                    class="px-2 py-1 rounded bg-red-900/50 hover:bg-red-800/70 text-red-200 border border-red-500/40 font-semibold transition">
+                                                Delete
+                                            </button>
+                                        </form>
+                                    </div>
+                                {% else %}
+                                    <span class="text-[11px] text-slate-500">Confirmed / Locked</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="p-6 text-center text-slate-400">No serial numbers assigned yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- POP-UP MODAL 4: Edit Unconfirmed Serial Number -->
+    <div id="editSerialModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="handleBackdropClick(event, 'editSerialModal')">
+        <div class="bg-slate-900 border border-slate-700/90 rounded-2xl shadow-2xl w-full max-w-md p-6">
+            <div class="flex items-start justify-between gap-4 pb-4 border-b border-slate-800">
+                <div>
+                    <h2 class="text-base font-bold text-white">Edit Unconfirmed Serial Number</h2>
+                    <p id="editSerialBatchLabel" class="text-xs text-slate-400 mt-0.5"></p>
+                </div>
+                <button type="button" onclick="closeModal('editSerialModal')"
+                        class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-bold transition"
+                        aria-label="Close modal">
+                    ✕
+                </button>
+            </div>
+
+            <form id="editSerialForm" method="POST" action="" class="space-y-4 pt-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Serial Number *</label>
+                    <input type="text" id="editSerialInput" name="serial_number" required
+                           class="w-full px-3 py-2 bg-slate-950/80 border border-slate-700 rounded-lg text-sm text-white font-mono focus:outline-none focus:border-indigo-500">
+                </div>
+
+                <div class="flex items-center justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeModal('editSerialModal')"
+                            class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold rounded-lg transition">
+                        Cancel
+                    </button>
+                    <button type="submit"
+                            class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold rounded-lg transition">
+                        Save Serial
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const MODAL_STORAGE_KEY = 'ream_matrix_admin_serialize_modal';
+        const EDIT_SERIAL_URL_TEMPLATE = "{{ url_for('library.edit_serial_copy', copy_id=0) }}";
+
+        function toggleSerialMode() {
+            const mode = document.getElementById('serialMode').value;
+            document.getElementById('rangeFields').classList.toggle('hidden', mode !== 'range');
+            document.getElementById('manualFields').classList.toggle('hidden', mode !== 'manual');
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('serializeSidebar');
+            if (!sidebar) return;
+            sidebar.classList.toggle('hidden');
+        }
+
+        function openModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (!modal) return;
+            modal.classList.remove('hidden');
+            try {
+                sessionStorage.setItem(MODAL_STORAGE_KEY, modalId);
+            } catch (e) {}
+        }
+
+        function closeModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (!modal) return;
+            modal.classList.add('hidden');
+            try {
+                if (sessionStorage.getItem(MODAL_STORAGE_KEY) === modalId) {
+                    sessionStorage.removeItem(MODAL_STORAGE_KEY);
+                }
+            } catch (e) {}
+        }
+
+        function openEditSerialModal(btn) {
+            const form = document.getElementById('editSerialForm');
+            const input = document.getElementById('editSerialInput');
+            const label = document.getElementById('editSerialBatchLabel');
+            if (!form || !input || !btn) return;
+
+            const copyId = btn.dataset.copyId;
+            form.action = EDIT_SERIAL_URL_TEMPLATE.replace('/0/', `/${copyId}/`);
+            input.value = btn.dataset.serialNumber || '';
+            if (label) {
+                label.textContent = btn.dataset.batchTitle ? `Book Title: ${btn.dataset.batchTitle}` : '';
+            }
+            openModal('editSerialModal');
+        }
+
+        function handleBackdropClick(event, modalId) {
+            if (event.target && event.target.id === modalId) {
+                closeModal(modalId);
+            }
+        }
+
+        function clearActiveModalStorage() {
+            try {
+                sessionStorage.removeItem(MODAL_STORAGE_KEY);
+            } catch (e) {}
+        }
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                ['assignSerialModal', 'batchProgressModal', 'recentSerialsModal', 'editSerialModal'].forEach(function (id) {
+                    const el = document.getElementById(id);
+                    if (el && !el.classList.contains('hidden')) {
+                        closeModal(id);
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>

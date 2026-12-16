@@ -1,9 +1,10 @@
 import math
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from flask_login import login_required, current_user
-from app.models import db, ExamRequisition, StoreCollection, Student, SchoolSetting
+from app.models import db, ExamRequisition, StoreCollection, Student, SchoolSetting, BookCopy, GroupLoanMember
 
 exam_bp = Blueprint('exam', __name__)
+
 
 @exam_bp.route('/dashboard', methods=['GET', 'POST'])
 @login_required
@@ -104,6 +105,7 @@ def dashboard():
         available_balance=available_balance
     )
 
+
 @exam_bp.route('/disburse-loose', methods=['POST'])
 @login_required
 def disburse_loose():
@@ -145,3 +147,135 @@ def disburse_loose():
     db.session.commit()
     flash(f'Successfully disbursed {sheets_requested} loose sheets from the store pool!', 'success')
     return redirect(url_for('exam.dashboard'))
+
+
+@exam_bp.route('/clearance-report', methods=['GET', 'POST'])
+@login_required
+def clearance_report():
+    school_id = current_user.school_id
+    setting = SchoolSetting.query.filter_by(school_id=school_id).first()
+    active_year = setting.current_academic_year if setting and setting.current_academic_year else '2026'
+
+    admission_no = ''
+    student = None
+    student_records = []
+    unreturned_books = []
+    library_entries = []
+    ream_history = []
+    ream_status = None
+    is_cleared = False
+
+    if request.method == 'POST':
+        admission_no = request.form.get('admission_no', '').strip()
+        if not admission_no:
+            flash('Please enter a student admission number.', 'warning')
+        else:
+            # Fetch all academic year records for this admission number in this school
+            student_records = Student.query.filter_by(
+                school_id=school_id,
+                admission_no=admission_no
+            ).order_by(Student.academic_year.asc(), Student.id.asc()).all()
+
+            if not student_records:
+                flash(f'No student found with Admission Number "{admission_no}".', 'danger')
+            else:
+                # Prefer the active year record for display, falling back to the latest record
+                student = next(
+                    (r for r in student_records if r.academic_year == active_year),
+                    student_records[-1]
+                )
+
+                # 1. Library Book Check across all student records sharing this admission_no
+                #    Includes both direct BookCopy loans and GroupLoanMember loans.
+                student_ids = [r.id for r in student_records]
+                seen_copy_ids = set()
+
+                group_links = GroupLoanMember.query.filter(
+                    GroupLoanMember.school_id == school_id,
+                    GroupLoanMember.student_id.in_(student_ids)
+                ).all()
+
+                for gm in group_links:
+                    copy = gm.copy
+                    if copy and copy.id not in seen_copy_ids and copy.status in ('issued', 'lost'):
+                        seen_copy_ids.add(copy.id)
+                        unreturned_books.append(copy)
+                        library_entries.append({
+                            'copy': copy,
+                            'is_group': True,
+                            'group_label': gm.group_label or 'Group',
+                            'loan_type': 'Group'
+                        })
+
+                direct_copies = BookCopy.query.filter(
+                    BookCopy.school_id == school_id,
+                    BookCopy.student_id.in_(student_ids),
+                    BookCopy.status.in_(['issued', 'lost'])
+                ).all()
+
+                for copy in direct_copies:
+                    if copy.id not in seen_copy_ids:
+                        seen_copy_ids.add(copy.id)
+                        unreturned_books.append(copy)
+                        has_group = bool(getattr(copy, 'group_members', []))
+                        first_label = copy.group_members[0].group_label if has_group else None
+                        library_entries.append({
+                            'copy': copy,
+                            'is_group': has_group,
+                            'group_label': first_label or ('Group' if has_group else None),
+                            'loan_type': 'Group' if has_group else 'Individual'
+                        })
+
+                # 2. Ream Paper Check per Academic Year and Term (1 ream per unsubmitted/uncleared term)
+                total_outstanding_reams = 0
+                for rec in student_records:
+                    terms = [
+                        ('Term 1', rec.term_1_status or 'Pending'),
+                        ('Term 2', rec.term_2_status or 'Pending'),
+                        ('Term 3', rec.term_3_status or 'Pending'),
+                    ]
+                    deficit_terms_in_year = []
+                    for term_label, status_val in terms:
+                        normalized = status_val.strip().lower()
+                        is_deficit = normalized not in ('submitted', 'exempted', 'cleared')
+                        if is_deficit:
+                            total_outstanding_reams += 1
+                            deficit_terms_in_year.append(term_label)
+
+                    ream_history.append({
+                        'academic_year': rec.academic_year,
+                        'form_grade': rec.form_grade,
+                        'stream': rec.stream,
+                        'term_1': rec.term_1_status or 'Pending',
+                        'term_2': rec.term_2_status or 'Pending',
+                        'term_3': rec.term_3_status or 'Pending',
+                        'deficit_terms': deficit_terms_in_year,
+                        'outstanding_reams': len(deficit_terms_in_year),
+                        'has_deficit': len(deficit_terms_in_year) > 0
+                    })
+
+                ream_cleared = (total_outstanding_reams == 0)
+                ream_status = {
+                    'total_outstanding_reams': total_outstanding_reams,
+                    'years_checked': len(ream_history),
+                    'cleared': ream_cleared
+                }
+
+                has_any_library_block = (len(library_entries) > 0) or any(
+                    r.has_library_clearance_block for r in student_records
+                )
+                books_cleared = not has_any_library_block
+                is_cleared = ream_cleared and books_cleared
+
+    return render_template(
+        'exam/clearance_report.html',
+        admission_no=admission_no,
+        student=student,
+        student_records=student_records,
+        unreturned_books=unreturned_books,
+        library_entries=library_entries,
+        ream_history=ream_history,
+        ream_status=ream_status,
+        is_cleared=is_cleared,
+        active_year=active_year
+    )

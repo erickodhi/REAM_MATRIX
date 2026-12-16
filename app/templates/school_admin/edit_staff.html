@@ -37,8 +37,12 @@
                 <div>
                     <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">Role / Designation</label>
                     <select name="role" class="w-full px-4 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-indigo-500">
+                        <option value="hoi" {% if staff.role == 'hoi' %}selected{% endif %}>Head of Institution (HOI)</option>
+                        <option value="exam_officer" {% if staff.role == 'exam_officer' %}selected{% endif %}>Examination Officer</option>
                         <option value="ream_collection" {% if staff.role == 'ream_collection' %}selected{% endif %}>Ream Collection Officer</option>
                         <option value="school_admin" {% if staff.role == 'school_admin' %}selected{% endif %}>School Administrator</option>
+                        <!-- Phase 1: Added Librarian role option -->
+                        <option value="librarian" {% if staff.role == 'librarian' %}selected{% endif %}>Librarian</option>
                     </select>
                 </div>
 

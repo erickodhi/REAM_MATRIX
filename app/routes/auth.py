@@ -18,6 +18,9 @@ def login():
             return redirect(url_for('ream_collection.dashboard'))
         elif current_user.role == 'hoi':
             return redirect(url_for('hoi.dashboard'))
+        elif current_user.role == 'librarian':
+            # Phase 1: Redirect logged-in Librarian to Library Dashboard
+            return redirect(url_for('library.dashboard'))
         else:
             logout_user()
             flash('Your dedicated dashboard is currently under construction.', 'info')
@@ -39,6 +42,9 @@ def login():
                 return redirect(url_for('ream_collection.dashboard'))
             elif user.role == 'hoi':
                 return redirect(url_for('hoi.dashboard'))
+            elif user.role == 'librarian':
+                # Phase 1: Redirect Librarian to Library Dashboard upon login
+                return redirect(url_for('library.dashboard'))
         else:
             flash('Invalid username or password.', 'danger')
             

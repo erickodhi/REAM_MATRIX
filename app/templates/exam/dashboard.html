@@ -53,42 +53,65 @@
         <!-- Main Workspace Section -->
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
             
-            <!-- Left Column: Dynamic Action Panel (Requisition vs Loose Disbursement Switch) -->
-            <div class="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-xl h-fit space-y-6">
-                <div class="flex justify-between items-center">
-                    <h2 class="text-base font-bold text-white">
+            <!-- Left Column: Requisition Portal + Student Clearance Lookup -->
+            <div class="space-y-6 h-fit">
+                
+                <!-- Card 1: Requisition vs Loose Disbursement Switch -->
+                <div class="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-xl space-y-6">
+                    <div class="flex justify-between items-center">
+                        <h2 class="text-base font-bold text-white">
+                            {% if current_loose_leftovers >= 30 %}
+                                <span class="text-amber-400">Loose Pool Threshold Met</span>
+                            {% else %}
+                                Exam Requisition Portal
+                            {% endif %}
+                        </h2>
                         {% if current_loose_leftovers >= 30 %}
-                            <span class="text-amber-400">Loose Pool Threshold Met</span>
-                        {% else %}
-                            Exam Requisition Portal
+                            <span class="px-2 py-0.5 bg-amber-950 border border-amber-500/50 text-amber-300 text-[9px] uppercase font-bold rounded-full">Reams Locked</span>
                         {% endif %}
-                    </h2>
+                    </div>
+
+                    <!-- Threshold Alert Notice & Loose Disbursement Button -->
                     {% if current_loose_leftovers >= 30 %}
-                        <span class="px-2 py-0.5 bg-amber-950 border border-amber-500/50 text-amber-300 text-[9px] uppercase font-bold rounded-full">Reams Locked</span>
+                    <div class="p-4 rounded-xl bg-amber-950/60 border border-amber-500/60 text-amber-200 text-xs space-y-3">
+                        <p>
+                            <strong>Store Notice:</strong> There are <strong>{{ current_loose_leftovers }} loose leftover sheets</strong> in the pool (≥ 30 threshold). Full ream requisitions are temporarily locked.
+                        </p>
+                        <button type="button" onclick="openLooseModal()" class="w-full py-3 bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs uppercase tracking-wider rounded-xl transition shadow-lg shadow-amber-600/30 cursor-pointer">
+                            Open Loose Disbursement Form
+                        </button>
+                    </div>
                     {% endif %}
+
+                    <!-- Main Requisition Button (Automatically inactive when loose sheets >= 30) -->
+                    <div class="space-y-4">
+                        <p class="text-xs text-slate-400">Click below to start a new examination paper ream requisition request.</p>
+                        <button type="button" onclick="openRequisitionFormModal()" 
+                            {% if current_loose_leftovers >= 30 %}disabled{% endif %}
+                            class="w-full py-3.5 {% if current_loose_leftovers >= 30 %}bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed opacity-50{% else %}bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/30 cursor-pointer{% endif %} font-bold text-xs uppercase tracking-wider rounded-xl transition">
+                            {% if current_loose_leftovers >= 30 %}Ream Requisitions Locked{% else %}+ New Ream Requisition{% endif %}
+                        </button>
+                    </div>
                 </div>
 
-                <!-- Threshold Alert Notice & Loose Disbursement Button -->
-                {% if current_loose_leftovers >= 30 %}
-                <div class="p-4 rounded-xl bg-amber-950/60 border border-amber-500/60 text-amber-200 text-xs space-y-3">
-                    <p>
-                        <strong>Store Notice:</strong> There are <strong>{{ current_loose_leftovers }} loose leftover sheets</strong> in the pool (≥ 30 threshold). Full ream requisitions are temporarily locked.
-                    </p>
-                    <button type="button" onclick="openLooseModal()" class="w-full py-3 bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs uppercase tracking-wider rounded-xl transition shadow-lg shadow-amber-600/30 cursor-pointer">
-                        Open Loose Disbursement Form
-                    </button>
+                <!-- Card 2: Student Clearance Report Generator -->
+                <div class="bg-slate-900 p-6 rounded-2xl border border-emerald-500/30 shadow-xl space-y-4">
+                    <div class="flex justify-between items-center">
+                        <h2 class="text-base font-bold text-emerald-400">Student Clearance Report</h2>
+                        <span class="px-2 py-0.5 bg-emerald-950 border border-emerald-500/40 text-emerald-300 text-[9px] uppercase font-bold rounded-full">Reams + Library</span>
+                    </div>
+                    <p class="text-xs text-slate-400">Enter a student's admission number to verify ream paper and library book clearance and generate a printable slip.</p>
+                    <form action="{{ url_for('exam.clearance_report') }}" method="POST" class="space-y-3">
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Admission Number</label>
+                            <input type="text" name="admission_no" placeholder="e.g., 11050" required class="w-full bg-slate-950 border border-slate-800 text-xs text-white p-3 rounded-xl focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <button type="submit" class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs uppercase tracking-wider rounded-xl transition shadow-lg shadow-emerald-600/30 cursor-pointer">
+                            Generate Clearance Report
+                        </button>
+                    </form>
                 </div>
-                {% endif %}
 
-                <!-- Main Requisition Button (Automatically inactive when loose sheets >= 30) -->
-                <div class="space-y-4">
-                    <p class="text-xs text-slate-400">Click below to start a new examination paper ream requisition request.</p>
-                    <button type="button" onclick="openRequisitionFormModal()" 
-                        {% if current_loose_leftovers >= 30 %}disabled{% endif %}
-                        class="w-full py-3.5 {% if current_loose_leftovers >= 30 %}bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed opacity-50{% else %}bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/30 cursor-pointer{% endif %} font-bold text-xs uppercase tracking-wider rounded-xl transition">
-                        {% if current_loose_leftovers >= 30 %}Ream Requisitions Locked{% else %}+ New Ream Requisition{% endif %}
-                    </button>
-                </div>
             </div>
 
             <!-- Right Column: Requisition & Disbursement Audit Log Table -->
@@ -152,7 +175,7 @@
         <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5">
             <h3 class="text-base font-bold text-white flex justify-between items-center">
                 <span>New Exam Requisition Form</span>
-                <button type="button" onclick="closeRequisitionFormModal()" class="text-slate-400 hover:text-white">&times;</button>
+                <button type="button" onclick="closeRequisitionFormModal()" class="text-slate-400 hover:text-white">×</button>
             </h3>
             
             <form id="initialReqForm" onsubmit="event.preventDefault(); triggerVerification();" class="space-y-4">

@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Librarian Portal - Ream Matrix</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-emerald-50 text-slate-800 min-h-screen">
+
+    <!-- Top Navigation Bar (Rich Indigo-to-Blue Gradient) -->
+    <nav class="bg-gradient-to-r from-indigo-700 via-blue-700 to-violet-700 text-white px-6 py-4 flex flex-wrap justify-between items-center gap-4 shadow-md">
+        <div class="flex items-center gap-3.5">
+            <div class="w-11 h-11 rounded-xl bg-white/15 border border-white/25 backdrop-blur-sm flex items-center justify-center text-amber-200 shrink-0 shadow-inner">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-xl font-extrabold tracking-wider text-white">REAM MATRIX // {{ school.name | upper }}</h1>
+                <p class="text-xs text-indigo-100">
+                    Library & Textbook Circulation Portal • Academic Year: <span class="text-amber-200 font-semibold">{{ settings.current_academic_year }}</span> ({{ settings.current_term }})
+                </p>
+            </div>
+        </div>
+        <div class="flex items-center space-x-3">
+            {% if current_user.role == 'hoi' %}
+                <a href="{{ url_for('library.hoi_books') }}" class="px-3.5 py-1.5 bg-white/15 hover:bg-white/25 text-white border border-white/25 text-sm font-medium rounded-lg transition">
+                    ← HOI Book Registry
+                </a>
+            {% elif current_user.role == 'school_admin' %}
+                <a href="{{ url_for('school_admin.dashboard') }}" class="px-3.5 py-1.5 bg-white/15 hover:bg-white/25 text-white border border-white/25 text-sm font-medium rounded-lg transition">
+                    ← Admin Dashboard
+                </a>
+            {% endif %}
+            <span class="text-sm text-indigo-100 hidden sm:inline">Staff: <strong class="text-white">{{ current_user.username }}</strong></span>
+            <a href="{{ url_for('auth.logout') }}" class="px-3.5 py-1.5 bg-rose-500 hover:bg-rose-400 text-white text-sm font-semibold rounded-lg transition shadow-sm">
+                Logout
+            </a>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-6 py-8 flex flex-col lg:flex-row gap-8">
+
+        <!-- ===================================================================== -->
+        <!-- LEFT SIDEBAR POP-UP LAUNCH BUTTONS                                    -->
+        <!-- ===================================================================== -->
+        <aside class="w-full lg:w-72 shrink-0">
+            <div class="bg-white rounded-2xl border border-indigo-100 p-4 space-y-2.5 shadow-sm lg:sticky lg:top-6">
+                <div class="px-2 pb-2.5 border-b border-slate-100">
+                    <p class="text-[11px] font-extrabold uppercase tracking-widest text-indigo-600">Quick Pop-Up Views</p>
+                    <p class="text-xs text-slate-500 mt-0.5">Open any workspace view in a crisp window.</p>
+                </div>
+
+                <button type="button" onclick="openLibraryModal('shelf')"
+                        class="w-full text-left px-3.5 py-3 rounded-xl bg-emerald-50/70 hover:bg-emerald-100/80 border border-emerald-200 transition flex items-center justify-between gap-2 group">
+                    <span class="flex items-center gap-2.5 text-sm font-semibold text-emerald-950 transition">
+                        <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                            </svg>
+                        </span>
+                        <span>Books Available on Shelf by Title</span>
+                    </span>
+                    <span class="text-xs font-mono font-bold px-2 py-0.5 rounded-md bg-emerald-600 text-white shrink-0">{{ total_available }}</span>
+                </button>
+
+                {% if current_user.role == 'librarian' %}
+                <button type="button" onclick="openLibraryModal('issue')"
+                        class="w-full text-left px-3.5 py-3 rounded-xl bg-indigo-50/70 hover:bg-indigo-100/80 border border-indigo-200 transition flex items-center justify-between gap-2 group">
+                    <span class="flex items-center gap-2.5 text-sm font-semibold text-indigo-950 transition">
+                        <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 3.75V16.5L12 14.25 7.5 16.5V3.75m9 0H18A2.25 2.25 0 0120.25 6v12A2.25 2.25 0 0118 20.25H6A2.25 2.25 0 013.75 18V6A2.25 2.25 0 016 3.75h1.5m9 0h-9" />
+                            </svg>
+                        </span>
+                        <span>Issue Book to Student</span>
+                    </span>
+                    <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-indigo-600 text-white shrink-0">Issue</span>
+                </button>
+                {% endif %}
+
+                <button type="button" onclick="openLibraryModal('loans')"
+                        class="w-full text-left px-3.5 py-3 rounded-xl bg-amber-50/75 hover:bg-amber-100/80 border border-amber-200 transition flex items-center justify-between gap-2 group">
+                    <span class="flex items-center gap-2.5 text-sm font-semibold text-amber-950 transition">
+                        <span class="w-7 h-7 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-xs">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+                            </svg>
+                        </span>
+                        <span>Active Student Book Loans & Liabilities</span>
+                    </span>
+                    <span class="text-xs font-mono font-bold px-2 py-0.5 rounded-md bg-amber-500 text-white shrink-0">{{ active_loans | length }}</span>
+                </button>
+
+                <button type="button" onclick="openLibraryModal('batches')"
+                        class="w-full text-left px-3.5 py-3 rounded-xl bg-sky-50/75 hover:bg-sky-100/80 border border-sky-200 transition flex items-center justify-between gap-2 group">
+                    <span class="flex items-center gap-2.5 text-sm font-semibold text-sky-950 transition">
+                        <span class="w-7 h-7 rounded-lg bg-sky-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 6.878V6a2.25 2.25 0 012.25-2.25h7.5A2.25 2.25 0 0118 6v.878m-12 0c.235-.083.487-.128.75-.128h10.5c.263 0 .515.045.75.128m-12 0A2.25 2.25 0 004.5 9v.878m13.5-3A2.25 2.25 0 0119.5 9v.878m0 0a2.246 2.246 0 00-.75-.128H5.25c-.263 0-.515.045-.75.128m15 0A2.25 2.25 0 0121 12v6a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 18v-6c0-.98.626-1.813 1.5-2.122" />
+                            </svg>
+                        </span>
+                        <span>Confirmed Library Stock Batches</span>
+                    </span>
+                    <span class="text-xs font-mono font-bold px-2 py-0.5 rounded-md bg-sky-600 text-white shrink-0">{{ confirmed_batches | length }}</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- ===================================================================== -->
+        <!-- MAIN DASHBOARD OVERVIEW                                               -->
+        <!-- ===================================================================== -->
+        <main class="flex-1 min-w-0 space-y-6">
+            <!-- Flash Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="p-4 rounded-xl text-sm font-medium {% if category == 'danger' or category == 'warning' %}bg-rose-50 border border-rose-200 text-rose-800{% elif category == 'success' %}bg-emerald-50 border border-emerald-200 text-emerald-800{% else %}bg-sky-50 border border-sky-200 text-sky-800{% endif %}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <!-- Vibrant Library Showcase Banner -->
+            <div class="bg-gradient-to-br from-white via-indigo-50/50 to-emerald-50/60 rounded-2xl border border-indigo-100 p-6 shadow-sm flex flex-col md:flex-row items-center justify-between gap-6 overflow-hidden">
+                <div class="space-y-2 max-w-xl">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-600 text-white text-xs font-bold shadow-xs">
+                        School Library & Textbook Registry
+                    </span>
+                    <h2 class="text-2xl font-extrabold text-slate-900">Organized Textbook Tracking & Student Circulation</h2>
+                    <p class="text-sm text-slate-600">
+                        Check live shelf counts by book title, issue serialized copies to students or groups, and review active loans from the sidebar.
+                    </p>
+                </div>
+
+                <!-- Colorful Illustrated Bookshelf Artwork -->
+                <div class="shrink-0 bg-white border border-indigo-100 rounded-2xl p-4 shadow-xs">
+                    <svg class="w-52 h-28" viewBox="0 0 220 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Library Books Illustration">
+                        <rect x="8" y="102" width="204" height="9" rx="4.5" fill="#B45309"/>
+                        <rect x="8" y="102" width="204" height="3" rx="1.5" fill="#F59E0B"/>
+                        <rect x="22" y="22" width="25" height="80" rx="4" fill="#4F46E5"/>
+                        <rect x="27" y="32" width="15" height="4" rx="2" fill="#E0E7FF"/>
+                        <rect x="27" y="88" width="15" height="4" rx="2" fill="#E0E7FF"/>
+                        <rect x="51" y="14" width="28" height="88" rx="4" fill="#10B981"/>
+                        <rect x="57" y="26" width="16" height="5" rx="2" fill="#D1FAE5"/>
+                        <rect x="57" y="90" width="16" height="4" rx="2" fill="#D1FAE5"/>
+                        <rect x="83" y="28" width="24" height="74" rx="4" fill="#F59E0B"/>
+                        <rect x="89" y="38" width="12" height="4" rx="2" fill="#FEF3C7"/>
+                        <rect x="111" y="18" width="26" height="84" rx="4" fill="#0EA5E9"/>
+                        <rect x="117" y="30" width="14" height="4" rx="2" fill="#E0F2FE"/>
+                        <rect x="117" y="88" width="14" height="4" rx="2" fill="#E0F2FE"/>
+                        <g transform="rotate(-11 156 102)">
+                            <rect x="146" y="22" width="25" height="80" rx="4" fill="#F43F5E"/>
+                            <rect x="151" y="34" width="15" height="4" rx="2" fill="#FFE4E6"/>
+                        </g>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Top Inventory Summary Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+                <div class="bg-white p-5 rounded-xl border-t-4 border-t-amber-500 border border-slate-200/80 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs uppercase tracking-wider font-bold text-slate-500">Awaiting Receipt</p>
+                        <p class="text-2xl font-black text-amber-600 mt-1">{{ incoming_batches | length }} <span class="text-xs font-medium text-slate-500">batches</span></p>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-xs">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
+                        </svg>
+                    </div>
+                </div>
+
+                <button type="button" onclick="openLibraryModal('shelf')" class="text-left bg-white hover:bg-emerald-50/30 p-5 rounded-xl border-t-4 border-t-emerald-500 border border-slate-200/80 hover:border-emerald-300 shadow-sm transition flex items-center justify-between">
+                    <div>
+                        <p class="text-xs uppercase tracking-wider font-bold text-slate-500">Available on Shelf</p>
+                        <p class="text-2xl font-black text-emerald-600 mt-1">{{ total_available }} <span class="text-xs font-medium text-slate-500">copies</span></p>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-xs">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+                        </svg>
+                    </div>
+                </button>
+
+                <button type="button" onclick="openLibraryModal('loans')" class="text-left bg-white hover:bg-indigo-50/30 p-5 rounded-xl border-t-4 border-t-indigo-600 border border-slate-200/80 hover:border-indigo-300 shadow-sm transition flex items-center justify-between">
+                    <div>
+                        <p class="text-xs uppercase tracking-wider font-bold text-slate-500">Issued to Students</p>
+                        <p class="text-2xl font-black text-indigo-600 mt-1">{{ total_issued }} <span class="text-xs font-medium text-slate-500">copies</span></p>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-xs">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+                        </svg>
+                    </div>
+                </button>
+
+                <button type="button" onclick="openLibraryModal('loans')" class="text-left bg-white hover:bg-rose-50/30 p-5 rounded-xl border-t-4 border-t-rose-500 border border-slate-200/80 hover:border-rose-300 shadow-sm transition flex items-center justify-between">
+                    <div>
+                        <p class="text-xs uppercase tracking-wider font-bold text-slate-500">Reported Lost</p>
+                        <p class="text-2xl font-black text-rose-600 mt-1">{{ total_lost }} <span class="text-xs font-medium text-slate-500">copies</span></p>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-rose-500 text-white flex items-center justify-center shadow-xs">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+                        </svg>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Incoming Book Batches Awaiting Librarian Receipt -->
+            {% if incoming_batches %}
+            <div class="bg-white rounded-2xl border border-amber-300 shadow-sm overflow-hidden">
+                <div class="p-5 bg-gradient-to-r from-amber-500 to-orange-500 text-white flex flex-wrap justify-between items-center gap-2">
+                    <div>
+                        <h2 class="text-base font-bold">Incoming Serialized Book Batches (Action Required)</h2>
+                        <p class="text-xs text-amber-50">Count the physical books delivered by Admin and confirm receipt to unlock them for student borrowing.</p>
+                    </div>
+                    <span class="px-3 py-1 bg-white/20 border border-white/30 rounded-full text-xs text-white font-bold">
+                        {{ incoming_batches | length }} Pending Receipt
+                    </span>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse whitespace-nowrap text-sm">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
+                                <th class="p-4">Book Title</th>
+                                <th class="p-4 text-center">HOI Logged Qty</th>
+                                <th class="p-4 text-center">Serialized Copies</th>
+                                <th class="p-4 text-right">Confirm Physical Count & Receive</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200">
+                            {% for batch in incoming_batches %}
+                            <tr class="hover:bg-slate-50">
+                                <td class="p-4">
+                                    <div class="font-semibold text-slate-900">{{ batch.title }}</div>
+                                    {% if batch.subject %}<div class="text-xs text-slate-500">{{ batch.subject }}</div>{% endif %}
+                                </td>
+                                <td class="p-4 text-center font-mono text-slate-700">{{ batch.expected_qty }}</td>
+                                <td class="p-4 text-center font-mono text-indigo-700 font-semibold">{{ batch.serialized_qty }}</td>
+                                <td class="p-4 text-right">
+                                    <form method="POST" action="{{ url_for('library.receive_batch', batch_id=batch.id) }}" class="inline-flex items-center space-x-2">
+                                        <input type="number" name="received_qty" value="{{ batch.serialized_qty }}" min="1" required
+                                               title="Physical count received"
+                                               class="w-24 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 font-mono text-center">
+                                        <button type="submit" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg transition shadow-sm">
+                                            Confirm Received
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endif %}
+        </main>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- POP-UP MODAL BACKDROP & CONTAINER                                     -->
+    <!-- ===================================================================== -->
+    <div id="library-modal-backdrop"
+         onclick="handleBackdropClick(event)"
+         class="fixed inset-0 z-50 hidden bg-slate-900/55 backdrop-blur-sm p-4 sm:p-6 overflow-y-auto flex items-center justify-center">
+        <div id="library-modal-card"
+             class="relative w-full max-w-5xl max-h-[88vh] flex flex-col bg-white border border-indigo-100 rounded-2xl shadow-2xl overflow-hidden">
+
+            <!-- Modal Header -->
+            <div class="px-6 py-4 bg-gradient-to-r from-indigo-700 to-blue-700 text-white flex items-center justify-between gap-4 shrink-0">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/25 text-amber-200 flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+                        </svg>
+                    </div>
+                    <div>
+                        <p id="modal-kicker" class="text-[11px] font-bold uppercase tracking-widest text-indigo-200">Library Pop-Up View</p>
+                        <h2 id="modal-title" class="text-lg font-bold text-white mt-0.5">Section Title</h2>
+                    </div>
+                </div>
+                <button type="button" onclick="closeLibraryModal()" aria-label="Close pop-up"
+                        class="w-9 h-9 rounded-xl bg-white/15 hover:bg-rose-500 text-white border border-white/25 flex items-center justify-center text-lg font-bold transition">
+                    &times;
+                </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="p-6 overflow-y-auto flex-1 space-y-6 bg-white">
+
+                <!-- POP-UP 1: BOOKS AVAILABLE ON SHELF BY TITLE -->
+                <div id="popup-shelf" class="lib-popup hidden">
+                    <div class="mb-4 flex flex-wrap justify-between items-center gap-2">
+                        <p class="text-xs text-slate-600">Each book title and how many serialized copies are currently available on the shelf.</p>
+                        <span class="px-3.5 py-1 bg-emerald-600 text-white rounded-full text-xs font-bold shadow-xs">
+                            Total on Shelf: {{ total_available }}
+                        </span>
+                    </div>
+                    <div class="overflow-x-auto rounded-xl border border-slate-200">
+                        <table class="w-full text-left border-collapse whitespace-nowrap text-sm">
+                            <thead>
+                                <tr class="bg-indigo-50/70 border-b border-slate-200 text-xs uppercase tracking-wider text-indigo-900">
+                                    <th class="p-4">#</th>
+                                    <th class="p-4">Book Title</th>
+                                    <th class="p-4 text-right">Available on Shelf</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200">
+                                {% for item in shelf_summary %}
+                                <tr class="hover:bg-emerald-50/30 transition">
+                                    <td class="p-4 text-slate-500 font-mono text-xs">{{ loop.index }}</td>
+                                    <td class="p-4 font-semibold text-slate-900 flex items-center gap-2.5">
+                                        <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white inline-flex items-center justify-center shrink-0 shadow-xs">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                                            </svg>
+                                        </span>
+                                        <span>{{ item.title }}</span>
+                                    </td>
+                                    <td class="p-4 text-right font-mono font-bold text-emerald-700">{{ item.available_count }}</td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="3" class="p-6 text-center text-slate-500">No books currently available on the shelf.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            {% if shelf_summary %}
+                            <tfoot>
+                                <tr class="bg-emerald-50 border-t border-emerald-200 font-bold text-sm">
+                                    <td colspan="2" class="p-4 text-right uppercase tracking-wider text-xs text-emerald-950">Total Books Available on Shelf</td>
+                                    <td class="p-4 text-right font-mono text-emerald-800">{{ total_available }}</td>
+                                </tr>
+                            </tfoot>
+                            {% endif %}
+                        </table>
+                    </div>
+                </div>
+
+                <!-- POP-UP 2: ISSUE BOOK TO STUDENT (INDIVIDUAL + MULTI-MEMBER GROUP) -->
+                {% if current_user.role == 'librarian' %}
+                <div id="popup-issue" class="lib-popup hidden max-w-2xl mx-auto space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
+                        <p class="text-xs text-slate-600">Individual issuance stays unchanged; use Group Issuance to reflect captured serial(s) across all group members.</p>
+                        <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                            <button type="button" id="mode-btn-single" onclick="setIssueMode('single')"
+                                    class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-xs transition">
+                                Individual
+                            </button>
+                            <button type="button" id="mode-btn-group" onclick="setIssueMode('group')"
+                                    class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:text-indigo-700 transition">
+                                Group Issuance
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- INDIVIDUAL FORM -->
+                    <form id="issue-book-form" method="POST" action="{{ url_for('library.issue_book') }}" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Student Admission No. &amp; Student Details *</label>
+                            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                                <input type="text"
+                                       id="issue-admission-no"
+                                       name="admission_no"
+                                       autocomplete="off"
+                                       oninput="previewStudentByAdm()"
+                                       placeholder="Type adm no, e.g. 4512"
+                                       required
+                                       class="w-full sm:w-52 shrink-0 px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 font-mono focus:outline-none focus:border-indigo-600 focus:bg-white">
+
+                                <div id="student-preview-box"
+                                     class="flex-1 px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 min-h-[44px]">
+                                    <span id="student-preview-name" class="text-sm font-semibold text-slate-400">Student name will appear here</span>
+                                    <span id="student-preview-class" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-200 text-slate-600 shrink-0">Class / Grade</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Select Book Copy (Serial #) *</label>
+                            <select id="issue-copy-select" name="copy_id" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-indigo-600 focus:bg-white">
+                                <option value="">-- Choose Available Serial --</option>
+                                {% for copy in available_copies %}
+                                    <option value="{{ copy.id }}"
+                                            data-serial="{{ copy.serial_number }}"
+                                            data-title="{{ copy.batch.title }}">
+                                        {{ copy.serial_number }} — {{ copy.batch.title }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                            {% if not available_copies %}
+                                <p class="text-xs text-amber-700 mt-1.5">No available copies on shelf. Confirm incoming batches first.</p>
+                            {% endif %}
+                        </div>
+
+                        <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl text-sm transition shadow-sm">
+                            Issue Book Copy
+                        </button>
+                    </form>
+
+                    <!-- GROUP ISSUANCE FORM -->
+                    <form id="issue-group-form" method="POST" action="{{ url_for('library.issue_group') }}" class="space-y-4 hidden">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Group Name / Label (Optional)</label>
+                            <input type="text"
+                                   name="group_label"
+                                   placeholder="e.g. Form 3 East - Group A"
+                                   class="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-indigo-600 focus:bg-white">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Group Member Admission Numbers *</label>
+                            <textarea id="group-adm-input"
+                                      name="admission_nos"
+                                      rows="2"
+                                      oninput="previewGroupMembers()"
+                                      placeholder="Enter admission numbers separated by comma, space, or new line (e.g. 4512, 4513, 4514)"
+                                      class="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 font-mono focus:outline-none focus:border-indigo-600 focus:bg-white"></textarea>
+                            <div id="group-members-preview" class="mt-2 flex flex-wrap gap-1.5 text-xs text-slate-500">
+                                Group member names will appear here as you type admission numbers.
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Book Title *</label>
+                                <select id="group-book-title" name="book_title" onchange="syncGroupSerialOptions()"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-indigo-600 focus:bg-white">
+                                    <option value="">-- Choose Book Title --</option>
+                                    {% for item in shelf_summary %}
+                                        <option value="{{ item.title }}">{{ item.title }} ({{ item.available_count }} on shelf)</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Copies Qty *</label>
+                                <input type="number" id="group-quantity" name="quantity" min="1" value="1"
+                                       onchange="syncGroupSerialOptions()"
+                                       class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 font-mono focus:outline-none focus:border-indigo-600 focus:bg-white">
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Captured Serial Number(s) (Auto-selected or Pick Manually)</label>
+                                <span id="group-selected-serials-badge" class="text-xs font-mono font-bold text-indigo-700">None selected</span>
+                            </div>
+                            <input type="hidden" id="group-copy-ids" name="copy_ids" value="">
+                            <div id="group-serial-checklist" class="max-h-36 overflow-y-auto p-2.5 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
+                                <span class="text-slate-400">Select a book title above to view available serials.</span>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-sm transition shadow-sm">
+                            Issue Serial(s) to All Group Members
+                        </button>
+                    </form>
+                </div>
+                {% endif %}
+
+                <!-- POP-UP 3: ACTIVE STUDENT BOOK LOANS & LIABILITIES -->
+                <div id="popup-loans" class="lib-popup hidden space-y-4">
+                    <form method="GET" action="{{ url_for('library.dashboard') }}" class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2 flex-1 min-w-[220px]">
+                            <input type="text" name="search" value="{{ search_query }}"
+                                   placeholder="Search student name, adm no, serial #, or title..."
+                                   class="w-full max-w-md px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-indigo-600 focus:bg-white">
+                            <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl transition">
+                                Search
+                            </button>
+                            {% if search_query %}
+                                <a href="{{ url_for('library.dashboard') }}" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl border border-slate-200 transition">
+                                    Clear
+                                </a>
+                            {% endif %}
+                        </div>
+                        <span class="px-3.5 py-1 bg-amber-100 text-amber-900 border border-amber-200 rounded-full text-xs font-bold">
+                            Active Copies: {{ active_loans | length }}
+                        </span>
+                    </form>
+
+                    <div class="overflow-x-auto rounded-xl border border-slate-200">
+                        <table class="w-full text-left border-collapse whitespace-nowrap text-sm">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
+                                    <th class="p-3.5">Student / Adm No.</th>
+                                    <th class="p-3.5">Serial #</th>
+                                    <th class="p-3.5">Book Title</th>
+                                    <th class="p-3.5 text-center">Status</th>
+                                    <th class="p-3.5 text-center">Admin Drop Flag</th>
+                                    <th class="p-3.5 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200">
+                                {% set ns = namespace(row_count=0) %}
+                                {% for copy in active_loans %}
+                                    {% set group_members_list = copy.group_members | list %}
+                                    {% if group_members_list %}
+                                        {% for gm in group_members_list %}
+                                            {% if gm.student %}
+                                                {% set ns.row_count = ns.row_count + 1 %}
+                                                <tr class="hover:bg-slate-50 transition">
+                                                    <td class="p-3.5">
+                                                        <div class="flex items-center gap-2 flex-wrap">
+                                                            <span class="font-semibold text-slate-900">{{ gm.student.full_name }}</span>
+                                                            <span class="px-2 py-0.5 text-[10px] font-extrabold uppercase rounded bg-indigo-100 text-indigo-800 border border-indigo-200">
+                                                                Group{% if gm.group_label %}: {{ gm.group_label }}{% endif %}
+                                                            </span>
+                                                        </div>
+                                                        <div class="text-xs font-mono text-indigo-700">
+                                                            {{ gm.student.admission_no }} • {{ gm.student.form_grade }} {{ gm.student.stream }}
+                                                        </div>
+                                                    </td>
+                                                    <td class="p-3.5 font-mono font-bold text-amber-700">{{ copy.serial_number }}</td>
+                                                    <td class="p-3.5 text-slate-800">{{ copy.batch.title }}</td>
+                                                    <td class="p-3.5 text-center">
+                                                        {% if copy.status == 'lost' %}
+                                                            <span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-rose-100 text-rose-800 border border-rose-200">LOST</span>
+                                                        {% else %}
+                                                            <span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-800 border border-amber-200">Issued</span>
+                                                        {% endif %}
+                                                    </td>
+                                                    <td class="p-3.5 text-center">
+                                                        {% if copy.status == 'lost' %}
+                                                            <span class="px-2.5 py-0.5 text-xs font-semibold rounded bg-slate-100 text-slate-500 border border-slate-200">Don't Drop</span>
+                                                        {% elif current_user.role == 'librarian' %}
+                                                            <form method="POST" action="{{ url_for('library.toggle_drop', copy_id=copy.id) }}" onsubmit="keepPopupOpen('loans')" class="inline-flex items-center space-x-1.5">
+                                                                <label class="inline-flex items-center space-x-1.5 cursor-pointer text-xs">
+                                                                    <input type="checkbox" name="allow_admin_drop"
+                                                                           {% if copy.allow_admin_drop %}checked{% endif %}
+                                                                           class="rounded border-slate-300 bg-white text-amber-600 focus:ring-amber-500">
+                                                                    <span class="{% if copy.allow_admin_drop %}text-amber-700 font-semibold{% else %}text-slate-600{% endif %}">
+                                                                        {{ 'Drop' if copy.allow_admin_drop else "Don't Drop" }}
+                                                                    </span>
+                                                                </label>
+                                                                <button type="submit" class="px-2 py-0.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-[11px] font-semibold rounded border border-indigo-200 transition">
+                                                                    Save
+                                                                </button>
+                                                            </form>
+                                                        {% else %}
+                                                            {% if copy.allow_admin_drop %}
+                                                                <span class="px-2.5 py-0.5 text-xs font-semibold rounded bg-amber-100 text-amber-800 border border-amber-200">Drop</span>
+                                                            {% else %}
+                                                                <span class="px-2.5 py-0.5 text-xs font-semibold rounded bg-slate-100 text-slate-600 border border-slate-200">Don't Drop</span>
+                                                            {% endif %}
+                                                        {% endif %}
+                                                    </td>
+                                                    <td class="p-3.5 text-right space-x-1.5">
+                                                        {% set recipient_summary = gm.student.full_name ~ ' (' ~ gm.student.admission_no ~ ') [Group]' %}
+                                                        {% if current_user.role == 'librarian' %}
+                                                            <form id="return-book-form-{{ copy.id }}-{{ gm.id }}" method="POST" action="{{ url_for('library.return_book', copy_id=copy.id) }}" class="inline">
+                                                                <button type="button"
+                                                                        data-form-id="return-book-form-{{ copy.id }}-{{ gm.id }}"
+                                                                        data-student="{{ recipient_summary }}"
+                                                                        data-title="{{ copy.batch.title }}"
+                                                                        data-serial="{{ copy.serial_number }}"
+                                                                        onclick="openReturnConfirmModal(this)"
+                                                                        class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg transition">
+                                                                    Mark Returned
+                                                                </button>
+                                                            </form>
+                                                            {% if copy.status != 'lost' %}
+                                                            <form id="mark-lost-form-{{ copy.id }}-{{ gm.id }}" method="POST" action="{{ url_for('library.mark_lost', copy_id=copy.id) }}" class="inline">
+                                                                <button type="button"
+                                                                        data-form-id="mark-lost-form-{{ copy.id }}-{{ gm.id }}"
+                                                                        data-student="{{ recipient_summary }}"
+                                                                        data-title="{{ copy.batch.title }}"
+                                                                        data-serial="{{ copy.serial_number }}"
+                                                                        onclick="openLostConfirmModal(this)"
+                                                                        class="px-2.5 py-1 bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold rounded-lg transition">
+                                                                    Mark Lost
+                                                                </button>
+                                                            </form>
+                                                            {% endif %}
+                                                        {% endif %}
+                                                        {% if current_user.role == 'school_admin' %}
+                                                            {% if copy.status == 'lost' %}
+                                                                <span class="text-xs text-slate-400 italic">Locked (Lost)</span>
+                                                            {% elif copy.allow_admin_drop %}
+                                                                <form method="POST" action="{{ url_for('library.drop_issuance', copy_id=copy.id) }}"
+                                                                      onsubmit="keepPopupOpen('loans'); return confirm('Drop mistaken student assignment for serial {{ copy.serial_number }}? The copy will return to available stock.');"
+                                                                      class="inline">
+                                                                    <button type="submit" class="px-2.5 py-1 bg-amber-500 hover:bg-amber-400 text-white text-xs font-semibold rounded-lg transition">
+                                                                        Drop Issuance
+                                                                    </button>
+                                                                </form>
+                                                            {% else %}
+                                                                <span class="text-xs text-slate-400 italic">Don't Drop</span>
+                                                            {% endif %}
+                                                        {% endif %}
+                                                    </td>
+                                                </tr>
+                                            {% endif %}
+                                        {% endfor %}
+                                    {% else %}
+                                        {% set ns.row_count = ns.row_count + 1 %}
+                                        <tr class="hover:bg-slate-50 transition">
+                                            <td class="p-3.5">
+                                                {% if copy.student %}
+                                                    <div class="font-semibold text-slate-900">{{ copy.student.full_name }}</div>
+                                                    <div class="text-xs font-mono text-indigo-700">{{ copy.student.admission_no }} • {{ copy.student.form_grade }} {{ copy.student.stream }}</div>
+                                                {% else %}
+                                                    <span class="text-slate-500">Unknown Student</span>
+                                                {% endif %}
+                                            </td>
+                                            <td class="p-3.5 font-mono font-bold text-amber-700">{{ copy.serial_number }}</td>
+                                            <td class="p-3.5 text-slate-800">{{ copy.batch.title }}</td>
+                                            <td class="p-3.5 text-center">
+                                                {% if copy.status == 'lost' %}
+                                                    <span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-rose-100 text-rose-800 border border-rose-200">LOST</span>
+                                                {% else %}
+                                                    <span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-800 border border-amber-200">Issued</span>
+                                                {% endif %}
+                                            </td>
+                                            <td class="p-3.5 text-center">
+                                                {% if copy.status == 'lost' %}
+                                                    <span class="px-2.5 py-0.5 text-xs font-semibold rounded bg-slate-100 text-slate-500 border border-slate-200">Don't Drop</span>
+                                                {% elif current_user.role == 'librarian' %}
+                                                    <form method="POST" action="{{ url_for('library.toggle_drop', copy_id=copy.id) }}" onsubmit="keepPopupOpen('loans')" class="inline-flex items-center space-x-1.5">
+                                                        <label class="inline-flex items-center space-x-1.5 cursor-pointer text-xs">
+                                                            <input type="checkbox" name="allow_admin_drop"
+                                                                   {% if copy.allow_admin_drop %}checked{% endif %}
+                                                                   class="rounded border-slate-300 bg-white text-amber-600 focus:ring-amber-500">
+                                                            <span class="{% if copy.allow_admin_drop %}text-amber-700 font-semibold{% else %}text-slate-600{% endif %}">
+                                                                {{ 'Drop' if copy.allow_admin_drop else "Don't Drop" }}
+                                                            </span>
+                                                        </label>
+                                                        <button type="submit" class="px-2 py-0.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-[11px] font-semibold rounded border border-indigo-200 transition">
+                                                            Save
+                                                        </button>
+                                                    </form>
+                                                {% else %}
+                                                    {% if copy.allow_admin_drop %}
+                                                        <span class="px-2.5 py-0.5 text-xs font-semibold rounded bg-amber-100 text-amber-800 border border-amber-200">Drop</span>
+                                                    {% else %}
+                                                        <span class="px-2.5 py-0.5 text-xs font-semibold rounded bg-slate-100 text-slate-600 border border-slate-200">Don't Drop</span>
+                                                    {% endif %}
+                                                {% endif %}
+                                            </td>
+                                            <td class="p-3.5 text-right space-x-1.5">
+                                                {% set recipient_summary = copy.student.full_name ~ ' (' ~ copy.student.admission_no ~ ')' if copy.student else 'Unknown Student' %}
+                                                {% if current_user.role == 'librarian' %}
+                                                    <form id="return-book-form-{{ copy.id }}" method="POST" action="{{ url_for('library.return_book', copy_id=copy.id) }}" class="inline">
+                                                        <button type="button"
+                                                                data-form-id="return-book-form-{{ copy.id }}"
+                                                                data-student="{{ recipient_summary }}"
+                                                                data-title="{{ copy.batch.title }}"
+                                                                data-serial="{{ copy.serial_number }}"
+                                                                onclick="openReturnConfirmModal(this)"
+                                                                class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg transition">
+                                                            Mark Returned
+                                                        </button>
+                                                    </form>
+                                                    {% if copy.status != 'lost' %}
+                                                    <form id="mark-lost-form-{{ copy.id }}" method="POST" action="{{ url_for('library.mark_lost', copy_id=copy.id) }}" class="inline">
+                                                        <button type="button"
+                                                                data-form-id="mark-lost-form-{{ copy.id }}"
+                                                                data-student="{{ recipient_summary }}"
+                                                                data-title="{{ copy.batch.title }}"
+                                                                data-serial="{{ copy.serial_number }}"
+                                                                onclick="openLostConfirmModal(this)"
+                                                                class="px-2.5 py-1 bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold rounded-lg transition">
+                                                            Mark Lost
+                                                        </button>
+                                                    </form>
+                                                    {% endif %}
+                                                {% endif %}
+                                                {% if current_user.role == 'school_admin' %}
+                                                    {% if copy.status == 'lost' %}
+                                                        <span class="text-xs text-slate-400 italic">Locked (Lost)</span>
+                                                    {% elif copy.allow_admin_drop %}
+                                                        <form method="POST" action="{{ url_for('library.drop_issuance', copy_id=copy.id) }}"
+                                                              onsubmit="keepPopupOpen('loans'); return confirm('Drop mistaken student assignment for serial {{ copy.serial_number }}? The copy will return to available stock.');"
+                                                              class="inline">
+                                                            <button type="submit" class="px-2.5 py-1 bg-amber-500 hover:bg-amber-400 text-white text-xs font-semibold rounded-lg transition">
+                                                                Drop Issuance
+                                                            </button>
+                                                        </form>
+                                                    {% else %}
+                                                        <span class="text-xs text-slate-400 italic">Don't Drop</span>
+                                                    {% endif %}
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                    {% endif %}
+                                {% endfor %}
+                                {% if ns.row_count == 0 %}
+                                <tr>
+                                    <td colspan="6" class="p-8 text-center text-slate-500">
+                                        No active book loans or unreturned books found.
+                                    </td>
+                                </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- POP-UP 4: CONFIRMED LIBRARY STOCK BATCHES -->
+                <div id="popup-batches" class="lib-popup hidden">
+                    <div class="mb-4 flex flex-wrap justify-between items-center gap-2">
+                        <p class="text-xs text-slate-600">Batches physically verified and received into library stock.</p>
+                        <span class="px-3.5 py-1 bg-sky-600 text-white rounded-full text-xs font-bold shadow-xs">
+                            Confirmed Batches: {{ confirmed_batches | length }}
+                        </span>
+                    </div>
+                    <div class="overflow-x-auto rounded-xl border border-slate-200">
+                        <table class="w-full text-left border-collapse whitespace-nowrap text-sm">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
+                                    <th class="p-3.5">Book Title</th>
+                                    <th class="p-3.5 text-center">Expected</th>
+                                    <th class="p-3.5 text-center">Serialized</th>
+                                    <th class="p-3.5 text-center">Received</th>
+                                    <th class="p-3.5">Received By</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200">
+                                {% for batch in confirmed_batches %}
+                                <tr class="hover:bg-slate-50">
+                                    <td class="p-3.5 font-semibold text-slate-900">{{ batch.title }}</td>
+                                    <td class="p-3.5 text-center font-mono text-slate-600">{{ batch.expected_qty }}</td>
+                                    <td class="p-3.5 text-center font-mono text-indigo-700">{{ batch.serialized_qty }}</td>
+                                    <td class="p-3.5 text-center font-mono font-bold text-emerald-700">{{ batch.received_qty }}</td>
+                                    <td class="p-3.5 text-xs text-slate-600">{{ batch.received_by or '—' }}</td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="5" class="p-6 text-center text-slate-500">No confirmed library batches yet.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- RETURN & LOST CONFIRMATION MODALS                                      -->
+    <!-- ===================================================================== -->
+    <div id="return-confirm-backdrop" onclick="if(event.target===this) closeReturnConfirmModal()"
+         class="fixed inset-0 z-[60] hidden bg-slate-900/60 backdrop-blur-xs p-4 flex items-center justify-center">
+        <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-2xl space-y-4">
+            <h3 class="text-lg font-bold text-slate-900">Confirm Book Return</h3>
+            <p class="text-sm text-slate-600">
+                Return <strong id="ret-title" class="text-slate-900"></strong>
+                (Serial: <span id="ret-serial" class="font-mono font-bold text-amber-700"></span>)
+                from <strong id="ret-student" class="text-slate-900"></strong>?
+            </p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeReturnConfirmModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+                    Cancel
+                </button>
+                <button type="button" onclick="submitPendingReturnForm()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">
+                    Confirm Returned
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="lost-confirm-backdrop" onclick="if(event.target===this) closeLostConfirmModal()"
+         class="fixed inset-0 z-[60] hidden bg-slate-900/60 backdrop-blur-xs p-4 flex items-center justify-center">
+        <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-2xl space-y-4">
+            <h3 class="text-lg font-bold text-rose-700">Mark Book as Lost</h3>
+            <p class="text-sm text-slate-600">
+                Flag <strong id="lost-title" class="text-slate-900"></strong>
+                (Serial: <span id="lost-serial" class="font-mono font-bold text-amber-700"></span>)
+                as <strong>LOST</strong> under <strong id="lost-student" class="text-slate-900"></strong>?
+            </p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeLostConfirmModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+                    Cancel
+                </button>
+                <button type="button" onclick="submitPendingLostForm()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">
+                    Confirm Lost
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STUDENTS_LOOKUP = {{ students_lookup | tojson | safe }};
+        const AVAILABLE_COPIES = [
+            {% for copy in available_copies %}
+            {
+                id: {{ copy.id }},
+                serial: {{ copy.serial_number | tojson | safe }},
+                title: {{ copy.batch.title | tojson | safe }}
+            }{% if not loop.last %},{% endif %}
+            {% endfor %}
+        ];
+
+        const POPUP_META = {
+            shelf: { kicker: 'Inventory Overview', title: 'Books Available on Shelf by Title' },
+            issue: { kicker: 'Circulation Desk', title: 'Issue Book to Student' },
+            loans: { kicker: 'Borrowing Ledger', title: 'Active Student Book Loans & Liabilities' },
+            batches: { kicker: 'Stock Audit', title: 'Confirmed Library Stock Batches' }
+        };
+
+        let pendingReturnFormId = null;
+        let pendingLostFormId = null;
+
+        function openLibraryModal(section) {
+            const meta = POPUP_META[section] || { kicker: 'Library View', title: 'Library Details' };
+            document.getElementById('modal-kicker').textContent = meta.kicker;
+            document.getElementById('modal-title').textContent = meta.title;
+
+            document.querySelectorAll('.lib-popup').forEach(el => el.classList.add('hidden'));
+            const target = document.getElementById('popup-' + section);
+            if (target) target.classList.remove('hidden');
+
+            document.getElementById('library-modal-backdrop').classList.remove('hidden');
+            document.body.classList.add('overflow-hidden');
+
+            if (section === 'issue') {
+                syncGroupSerialOptions();
+            }
+        }
+
+        function closeLibraryModal() {
+            document.getElementById('library-modal-backdrop').classList.add('hidden');
+            document.body.classList.remove('overflow-hidden');
+        }
+
+        function handleBackdropClick(e) {
+            if (e.target.id === 'library-modal-backdrop') {
+                closeLibraryModal();
+            }
+        }
+
+        function keepPopupOpen(section) {
+            try { sessionStorage.setItem('openLibraryPopup', section); } catch (e) {}
+        }
+
+        function bindKeepIssuePopupOpen() {
+            const singleForm = document.getElementById('issue-book-form');
+            const groupForm = document.getElementById('issue-group-form');
+
+            if (singleForm) {
+                singleForm.addEventListener('submit', function () {
+                    keepPopupOpen('issue');
+                });
+            }
+
+            if (groupForm) {
+                groupForm.addEventListener('submit', function () {
+                    keepPopupOpen('issue');
+                });
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            bindKeepIssuePopupOpen();
+            try {
+                const saved = sessionStorage.getItem('openLibraryPopup');
+                if (saved) {
+                    sessionStorage.removeItem('openLibraryPopup');
+                    openLibraryModal(saved);
+                    return;
+                }
+            } catch (e) {}
+            const params = new URLSearchParams(window.location.search);
+            if (params.has('search')) {
+                openLibraryModal('loans');
+            }
+        });
+
+        function setIssueMode(mode) {
+            const singleForm = document.getElementById('issue-book-form');
+            const groupForm = document.getElementById('issue-group-form');
+            const btnSingle = document.getElementById('mode-btn-single');
+            const btnGroup = document.getElementById('mode-btn-group');
+            if (!singleForm || !groupForm) return;
+
+            if (mode === 'group') {
+                singleForm.classList.add('hidden');
+                groupForm.classList.remove('hidden');
+                btnGroup.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-xs transition';
+                btnSingle.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:text-indigo-700 transition';
+                syncGroupSerialOptions();
+            } else {
+                groupForm.classList.add('hidden');
+                singleForm.classList.remove('hidden');
+                btnSingle.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-xs transition';
+                btnGroup.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:text-indigo-700 transition';
+            }
+        }
+
+        function findStudentByAdm(adm) {
+            const norm = (adm || '').trim().toLowerCase();
+            if (!norm) return null;
+            return STUDENTS_LOOKUP.find(s => (s.admission_no || '').trim().toLowerCase() === norm) || null;
+        }
+
+        function previewStudentByAdm() {
+            const input = document.getElementById('issue-admission-no');
+            const nameEl = document.getElementById('student-preview-name');
+            const classEl = document.getElementById('student-preview-class');
+            if (!input || !nameEl || !classEl) return;
+
+            const adm = input.value.trim();
+            if (!adm) {
+                nameEl.textContent = 'Student name will appear here';
+                nameEl.className = 'text-sm font-semibold text-slate-400';
+                classEl.textContent = 'Class / Grade';
+                classEl.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-slate-200 text-slate-600 shrink-0';
+                return;
+            }
+
+            const match = findStudentByAdm(adm);
+            if (match) {
+                nameEl.textContent = match.full_name;
+                nameEl.className = 'text-sm font-bold text-emerald-800';
+                classEl.textContent = match.class_label;
+                classEl.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 shrink-0';
+            } else {
+                nameEl.textContent = 'No student found for "' + adm + '"';
+                nameEl.className = 'text-sm font-semibold text-rose-700';
+                classEl.textContent = 'Not Found';
+                classEl.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 shrink-0';
+            }
+        }
+
+        function previewGroupMembers() {
+            const ta = document.getElementById('group-adm-input');
+            const box = document.getElementById('group-members-preview');
+            if (!ta || !box) return;
+
+            const tokens = ta.value.split(/[\s,;]+/).map(t => t.trim()).filter(Boolean);
+            const uniqueTokens = [...new Map(tokens.map(t => [t.toLowerCase(), t])).values()];
+
+            if (!uniqueTokens.length) {
+                box.innerHTML = '<span class="text-xs text-slate-500">Group member names will appear here as you type admission numbers.</span>';
+                return;
+            }
+
+            box.innerHTML = uniqueTokens.map(adm => {
+                const st = findStudentByAdm(adm);
+                if (st) {
+                    return `<span class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 font-semibold">${st.full_name} <span class="font-mono text-xs text-emerald-700">(${st.admission_no})</span></span>`;
+                }
+                return `<span class="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 font-mono">${adm} (Not found)</span>`;
+            }).join('');
+        }
+
+        function syncGroupSerialOptions() {
+            const titleSelect = document.getElementById('group-book-title');
+            const qtyInput = document.getElementById('group-quantity');
+            const checklist = document.getElementById('group-serial-checklist');
+            const hiddenIds = document.getElementById('group-copy-ids');
+            const badge = document.getElementById('group-selected-serials-badge');
+            if (!titleSelect || !qtyInput || !checklist || !hiddenIds || !badge) return;
+
+            const selectedTitle = titleSelect.value;
+            const qty = Math.max(1, parseInt(qtyInput.value || '1', 10));
+
+            if (!selectedTitle) {
+                checklist.innerHTML = '<span class="text-slate-400">Select a book title above to view available serials.</span>';
+                hiddenIds.value = '';
+                badge.textContent = 'None selected';
+                return;
+            }
+
+            const matching = AVAILABLE_COPIES.filter(c => c.title === selectedTitle);
+            if (!matching.length) {
+                checklist.innerHTML = '<span class="text-rose-600">No available serial copies on shelf for this title.</span>';
+                hiddenIds.value = '';
+                badge.textContent = 'None available';
+                return;
+            }
+
+            const autoIds = matching.slice(0, qty).map(c => String(c.id));
+            hiddenIds.value = autoIds.join(',');
+
+            checklist.innerHTML = matching.map(c => {
+                const checked = autoIds.includes(String(c.id)) ? 'checked' : '';
+                return `
+                    <label class="flex items-center gap-2 px-2 py-1 rounded bg-white border border-slate-200 cursor-pointer hover:border-indigo-300">
+                        <input type="checkbox" value="${c.id}" data-serial="${c.serial}" ${checked}
+                               onchange="onGroupSerialCheckboxChange()"
+                               class="group-serial-cb rounded border-slate-300 text-indigo-600">
+                        <span class="font-mono font-bold text-slate-800">${c.serial}</span>
+                    </label>
+                `;
+            }).join('');
+
+            updateGroupSerialBadge();
+        }
+
+        function onGroupSerialCheckboxChange() {
+            const cbs = [...document.querySelectorAll('.group-serial-cb:checked')];
+            const hiddenIds = document.getElementById('group-copy-ids');
+            const qtyInput = document.getElementById('group-quantity');
+            const ids = cbs.map(cb => cb.value);
+            hiddenIds.value = ids.join(',');
+            if (ids.length > 0 && qtyInput) {
+                qtyInput.value = ids.length;
+            }
+            updateGroupSerialBadge();
+        }
+
+        function updateGroupSerialBadge() {
+            const cbs = [...document.querySelectorAll('.group-serial-cb:checked')];
+            const badge = document.getElementById('group-selected-serials-badge');
+            if (!badge) return;
+            if (!cbs.length) {
+                badge.textContent = 'None selected';
+                return;
+            }
+            badge.textContent = cbs.map(cb => cb.dataset.serial).join(', ');
+        }
+
+        function openReturnConfirmModal(btn) {
+            pendingReturnFormId = btn.dataset.formId;
+            document.getElementById('ret-student').textContent = btn.dataset.student || '';
+            document.getElementById('ret-title').textContent = btn.dataset.title || '';
+            document.getElementById('ret-serial').textContent = btn.dataset.serial || '';
+            document.getElementById('return-confirm-backdrop').classList.remove('hidden');
+        }
+
+        function closeReturnConfirmModal() {
+            pendingReturnFormId = null;
+            document.getElementById('return-confirm-backdrop').classList.add('hidden');
+        }
+
+        function submitPendingReturnForm() {
+            if (!pendingReturnFormId) return;
+            const form = document.getElementById(pendingReturnFormId);
+            if (form) {
+                keepPopupOpen('loans');
+                form.submit();
+            }
+        }
+
+        function openLostConfirmModal(btn) {
+            pendingLostFormId = btn.dataset.formId;
+            document.getElementById('lost-student').textContent = btn.dataset.student || '';
+            document.getElementById('lost-title').textContent = btn.dataset.title || '';
+            document.getElementById('lost-serial').textContent = btn.dataset.serial || '';
+            document.getElementById('lost-confirm-backdrop').classList.remove('hidden');
+        }
+
+        function closeLostConfirmModal() {
+            pendingLostFormId = null;
+            document.getElementById('lost-confirm-backdrop').classList.add('hidden');
+        }
+
+        function submitPendingLostForm() {
+            if (!pendingLostFormId) return;
+            const form = document.getElementById(pendingLostFormId);
+            if (form) {
+                keepPopupOpen('loans');
+                form.submit();
+            }
+        }
+    </script>
+</body>
+</html>
