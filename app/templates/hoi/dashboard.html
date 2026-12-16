@@ -2,26 +2,26 @@
 {% block title %}Executive Dashboard - Ream Matrix{% endblock %}
 
 {% block content %}
-<div class="max-w-7xl mx-auto">
+<div class="max-w-7xl mx-auto w-full min-w-0 overflow-x-hidden px-1 sm:px-0">
     <!-- Header & Year/Term Filter Form -->
-    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8 bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-xl">
-        <div>
-            <h1 class="text-2xl font-black text-white tracking-tight">Institutional Overview</h1>
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 sm:mb-8 bg-slate-900 p-4 sm:p-6 rounded-2xl border border-slate-800 shadow-xl min-w-0">
+        <div class="min-w-0">
+            <h1 class="text-xl sm:text-2xl font-black text-white tracking-tight break-words">Institutional Overview</h1>
             <p class="text-xs text-slate-400 mt-1">Real-time ream collection performance and metrics.</p>
         </div>
         
-        <div class="flex flex-wrap items-center gap-3">
+        <div class="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full md:w-auto min-w-0">
             <!-- Phase 1: Quick navigation link to HOI Book Procurement & Handover Registry -->
-            <a href="{{ url_for('library.hoi_books') }}" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-4 py-2 rounded-xl transition shadow-lg shadow-indigo-600/20">
+            <a href="{{ url_for('library.hoi_books') }}" class="w-full sm:w-auto text-center bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-4 py-2 rounded-xl transition shadow-lg shadow-indigo-600/20">
                 Book Registry &amp; Handover
             </a>
 
-            <form method="GET" class="flex items-center gap-3">
-                <select name="year" onchange="this.form.submit()" class="bg-slate-950 border border-slate-700 text-xs text-white px-3 py-2 rounded-xl focus:outline-none focus:border-indigo-500">
+            <form method="GET" class="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
+                <select name="year" onchange="this.form.submit()" class="flex-1 sm:flex-initial min-w-0 bg-slate-950 border border-slate-700 text-xs text-white px-3 py-2 rounded-xl focus:outline-none focus:border-indigo-500">
                     <option value="2026" {% if selected_year == '2026' %}selected{% endif %}>2026 Academic Year</option>
                     <option value="2027" {% if selected_year == '2027' %}selected{% endif %}>2027 Academic Year</option>
                 </select>
-                <select name="term" onchange="this.form.submit()" class="bg-slate-950 border border-slate-700 text-xs text-white px-3 py-2 rounded-xl focus:outline-none focus:border-indigo-500">
+                <select name="term" onchange="this.form.submit()" class="flex-1 sm:flex-initial min-w-0 bg-slate-950 border border-slate-700 text-xs text-white px-3 py-2 rounded-xl focus:outline-none focus:border-indigo-500">
                     <option value="Term 1" {% if selected_term == 'Term 1' %}selected{% endif %}>Term 1</option>
                     <option value="Term 2" {% if selected_term == 'Term 2' %}selected{% endif %}>Term 2</option>
                     <option value="Term 3" {% if selected_term == 'Term 3' %}selected{% endif %}>Term 3</option>
@@ -31,53 +31,53 @@
     </div>
 
     <!-- Metrics Cards Grid -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <div class="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-xl">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
+        <div class="bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-800 shadow-xl min-w-0">
             <div class="text-xs text-slate-400 uppercase tracking-wider font-bold mb-1">Active Students</div>
-            <div class="text-3xl font-black text-white">{{ total_students }}</div>
+            <div class="text-2xl sm:text-3xl font-black text-white break-words">{{ total_students }}</div>
         </div>
-        <div class="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-xl">
+        <div class="bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-800 shadow-xl min-w-0">
             <div class="text-xs text-slate-400 uppercase tracking-wider font-bold mb-1">Expected Reams</div>
-            <div class="text-3xl font-black text-indigo-400">{{ expected_reams }}</div>
+            <div class="text-2xl sm:text-3xl font-black text-indigo-400 break-words">{{ expected_reams }}</div>
             <div class="text-[10px] text-slate-500 mt-1">Total minus {{ total_exempted }} exempted</div>
         </div>
-        <div class="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-xl">
+        <div class="bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-800 shadow-xl min-w-0">
             <div class="text-xs text-slate-400 uppercase tracking-wider font-bold mb-1">Total Exempted</div>
-            <div class="text-3xl font-black text-amber-400">{{ total_exempted }}</div>
+            <div class="text-2xl sm:text-3xl font-black text-amber-400 break-words">{{ total_exempted }}</div>
         </div>
-        <div class="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-xl">
+        <div class="bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-800 shadow-xl min-w-0">
             <div class="text-xs text-slate-400 uppercase tracking-wider font-bold mb-1">Total Received</div>
-            <div class="text-3xl font-black text-emerald-400">{{ total_received }}</div>
+            <div class="text-2xl sm:text-3xl font-black text-emerald-400 break-words">{{ total_received }}</div>
         </div>
     </div>
 
     <!-- Percentage Progress Bar Card -->
-    <div class="bg-slate-900 p-8 rounded-2xl border border-slate-800 shadow-xl mb-8">
-        <div class="flex justify-between items-center mb-3">
-            <span class="text-sm font-bold text-white uppercase tracking-wider">Overall Collection Progress ({{ selected_term }})</span>
-            <span class="text-lg font-black text-indigo-400">{{ collection_rate }}%</span>
+    <div class="bg-slate-900 p-5 sm:p-8 rounded-2xl border border-slate-800 shadow-xl mb-6 sm:mb-8 min-w-0">
+        <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+            <span class="text-xs sm:text-sm font-bold text-white uppercase tracking-wider">Overall Collection Progress ({{ selected_term }})</span>
+            <span class="text-base sm:text-lg font-black text-indigo-400">{{ collection_rate }}%</span>
         </div>
         <div class="w-full bg-slate-950 rounded-full h-4 overflow-hidden border border-slate-800">
             <div class="bg-indigo-600 h-full rounded-full transition-all duration-500" style="width: {{ collection_rate }}%;"></div>
         </div>
-        <div class="flex justify-between text-[11px] text-slate-500 mt-2">
+        <div class="flex flex-wrap justify-between gap-2 text-[11px] text-slate-500 mt-2">
             <span>Received: {{ total_received }} reams</span>
             <span>Target: ‏{{ expected_reams }} reams</span>
         </div>
     </div>
 
     <!-- Exam Office & Store Inventory Metrics Section -->
-    <div class="mb-4">
+    <div class="mb-4 min-w-0">
         <h2 class="text-sm font-bold text-slate-400 uppercase tracking-wider mb-4">Exam Office & Store Status</h2>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
             <!-- Issued to Exam Office -->
-            <div class="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-xl flex items-center justify-between">
-                <div>
+            <div class="bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-800 shadow-xl flex items-center justify-between gap-3 min-w-0">
+                <div class="min-w-0">
                     <div class="text-xs text-slate-400 uppercase tracking-wider font-bold mb-1">Issued to Exam Office</div>
-                    <div class="text-3xl font-black text-blue-400">{{ "%.1f"|format(total_issued_reams) }} Reams</div>
+                    <div class="text-2xl sm:text-3xl font-black text-blue-400 break-words">{{ "%.1f"|format(total_issued_reams) }} Reams</div>
                     <div class="text-[11px] text-slate-500 mt-1">({{ total_issued_sheets }} total sheets for printing)</div>
                 </div>
-                <div class="bg-blue-500/10 text-blue-400 p-4 rounded-xl border border-blue-500/20">
+                <div class="shrink-0 bg-blue-500/10 text-blue-400 p-3 sm:p-4 rounded-xl border border-blue-500/20">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
                     </svg>
@@ -85,13 +85,13 @@
             </div>
 
             <!-- Remaining in Store (Available Balance) -->
-            <div class="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-xl flex items-center justify-between">
-                <div>
+            <div class="bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-800 shadow-xl flex items-center justify-between gap-3 min-w-0">
+                <div class="min-w-0">
                     <div class="text-xs text-slate-400 uppercase tracking-wider font-bold mb-1">Remaining in Store</div>
-                    <div class="text-3xl font-black text-emerald-400">{{ "%.1f"|format(available_balance_reams) }} Reams</div>
+                    <div class="text-2xl sm:text-3xl font-black text-emerald-400 break-words">{{ "%.1f"|format(available_balance_reams) }} Reams</div>
                     <div class="text-[11px] text-slate-500 mt-1">({{ available_balance_sheets }} sheets in reserve balance)</div>
                 </div>
-                <div class="bg-emerald-500/10 text-emerald-400 p-4 rounded-xl border border-emerald-500/20">
+                <div class="shrink-0 bg-emerald-500/10 text-emerald-400 p-3 sm:p-4 rounded-xl border border-emerald-500/20">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" doctype="" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                     </svg>
