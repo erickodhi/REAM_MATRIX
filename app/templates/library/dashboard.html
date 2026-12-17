@@ -360,7 +360,9 @@
                     </div>
 
                     <!-- INDIVIDUAL FORM -->
-                    <form id="issue-book-form" method="POST" action="{{ url_for('library.issue_book') }}" class="space-y-4">
+                    <!--<form id="issue-book-form" method="POST" action="{{ url_for('library.issue_book') }}" class="space-y-4">-->
+                    <!--<form id="issue-book-form" method="POST" action="{{ url_for('library.issue_book') }}" onsubmit="return confirm('Confirm issuing this book copy to the student?');" class="space-y-4">-->
+                    <form id="issue-book-form" method="POST" action="{{ url_for('library.issue_book') }}" onsubmit="return openIssueConfirmModal(event, 'single');" class="space-y-4">
                         <div>
                             <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Student Admission No. &amp; Student Details *</label>
                             <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
@@ -404,7 +406,9 @@
                     </form>
 
                     <!-- GROUP ISSUANCE FORM -->
-                    <form id="issue-group-form" method="POST" action="{{ url_for('library.issue_group') }}" class="space-y-4 hidden">
+                    <!--<form id="issue-group-form" method="POST" action="{{ url_for('library.issue_group') }}" class="space-y-4 hidden">-->
+                    <!--<form id="issue-group-form" method="POST" action="{{ url_for('library.issue_group') }}" onsubmit="return confirm('Confirm issuing the selected serial(s) to all group members?');" class="space-y-4 hidden">-->
+                    <form id="issue-group-form" method="POST" action="{{ url_for('library.issue_group') }}" onsubmit="return openIssueConfirmModal(event, 'group');" class="space-y-4 hidden">
                         <div>
                             <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Group Name / Label (Optional)</label>
                             <input type="text"
@@ -786,7 +790,34 @@
         </div>
     </div>
 
-    <script>
+    <!-- ISSUE BOOK CONFIRMATION MODAL -->
+    <div id="issue-confirm-backdrop" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6 space-y-4">
+        <div class="flex items-start justify-between gap-3">
+            <div>
+                <p id="issue-confirm-mode" class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Circulation Confirmation</p>
+                <h3 class="text-lg font-bold text-slate-900 mt-0.5">Confirm Book Issuance</h3>
+            </div>
+            <button type="button" onclick="closeIssueConfirmModal()" class="text-slate-400 hover:text-slate-600 text-lg font-bold leading-none">×</button>
+        </div>
+
+        <div id="issue-confirm-details" class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-sm text-slate-700 space-y-2">
+      </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+                    <button type="button" onclick="closeIssueConfirmModal()"
+                            class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition">
+                        Cancel
+                    </button>
+                    <button type="button" id="issue-confirm-submit-btn" onclick="submitPendingIssueForm()"
+                            class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-xs transition">
+                        Yes, Issue Book
+                    </button>
+                </div>
+            </div>
+    </div>
+
+   <script>
         const STUDENTS_LOOKUP = {{ students_lookup | tojson | safe }};
         const AVAILABLE_COPIES = [
             {% for copy in available_copies %}
@@ -807,6 +838,7 @@
 
         let pendingReturnFormId = null;
         let pendingLostFormId = null;
+        let pendingIssueFormId = null;
 
         function openLibraryModal(section) {
             const meta = POPUP_META[section] || { kicker: 'Library View', title: 'Library Details' };
@@ -1058,6 +1090,99 @@
             const form = document.getElementById(pendingLostFormId);
             if (form) {
                 keepPopupOpen('loans');
+                form.submit();
+            }
+        }
+
+        function openIssueConfirmModal(event, mode) {
+            if (event) event.preventDefault();
+
+            const modeBadge = document.getElementById('issue-confirm-mode');
+            const detailsBox = document.getElementById('issue-confirm-details');
+            const submitBtn = document.getElementById('issue-confirm-submit-btn');
+            const backdrop = document.getElementById('issue-confirm-backdrop');
+            if (!detailsBox || !backdrop) return false;
+
+            if (mode === 'group') {
+                pendingIssueFormId = 'issue-group-form';
+                if (modeBadge) modeBadge.textContent = 'Group Issuance';
+                if (submitBtn) submitBtn.textContent = 'Yes, Issue to Group';
+
+                const ta = document.getElementById('group-adm-input');
+                const titleSelect = document.getElementById('group-book-title');
+                const qtyInput = document.getElementById('group-quantity');
+                const hiddenIds = document.getElementById('group-copy-ids');
+
+                const rawTokens = ta ? ta.value.split(/[\s,;]+/).map(t => t.trim()).filter(Boolean) : [];
+                const uniqueAdms = [...new Map(rawTokens.map(t => [t.toLowerCase(), t])).values()];
+
+                const memberChips = uniqueAdms.length
+                    ? uniqueAdms.map(adm => {
+                        const st = findStudentByAdm(adm);
+                        return st
+                            ? `<span class="inline-block px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 text-xs font-semibold mr-1 mb-1">${st.full_name} (${st.admission_no})</span>`
+                            : `<span class="inline-block px-2 py-0.5 rounded bg-rose-100 text-rose-800 text-xs font-mono mr-1 mb-1">${adm} (Not found)</span>`;
+                    }).join('')
+                    : '<span class="text-xs text-slate-500">None listed</span>';
+
+                const bookTitle = titleSelect && titleSelect.value ? titleSelect.value : 'Not selected';
+                const qty = qtyInput && qtyInput.value ? qtyInput.value : '1';
+                const selectedIds = hiddenIds && hiddenIds.value
+                    ? hiddenIds.value.split(',').map(s => s.trim()).filter(Boolean)
+                    : [];
+                const serials = selectedIds.map(id => {
+                    const found = AVAILABLE_COPIES.find(c => String(c.id) === String(id));
+                    return found ? found.serial : id;
+                });
+
+                detailsBox.innerHTML = `
+                    <div><span class="font-bold text-slate-900">Members (${uniqueAdms.length}):</span><div class="mt-1">${memberChips}</div></div>
+                    <div><span class="font-bold text-slate-900">Book Title:</span> <span class="font-medium">${bookTitle}</span></div>
+                    <div><span class="font-bold text-slate-900">Quantity:</span> <span class="font-mono font-bold text-indigo-700">${qty}</span></div>
+                    <div><span class="font-bold text-slate-900">Serial(s):</span> <span class="font-mono font-bold text-amber-700">${serials.length ? serials.join(', ') : 'None selected'}</span></div>
+                `;
+            } else {
+                pendingIssueFormId = 'issue-book-form';
+                if (modeBadge) modeBadge.textContent = 'Individual Issuance';
+                if (submitBtn) submitBtn.textContent = 'Yes, Issue Book';
+
+                const admInput = document.getElementById('issue-admission-no');
+                const selectEl = document.getElementById('issue-copy-select');
+
+                const admNo = admInput ? admInput.value.trim() : '';
+                const student = findStudentByAdm(admNo);
+                const studentText = student
+                    ? `${student.full_name} (${student.admission_no}) • ${student.class_label}`
+                    : (admNo ? `Adm No. ${admNo}` : 'Not entered');
+
+                const copyId = selectEl ? selectEl.value : '';
+                const copyObj = AVAILABLE_COPIES.find(c => String(c.id) === String(copyId));
+                const selectedOpt = selectEl && selectEl.selectedIndex > 0 ? selectEl.options[selectEl.selectedIndex] : null;
+                const serialText = copyObj ? copyObj.serial : (selectedOpt && selectedOpt.dataset.serial ? selectedOpt.dataset.serial : 'Not selected');
+                const titleText = copyObj ? copyObj.title : (selectedOpt && selectedOpt.dataset.title ? selectedOpt.dataset.title : (selectedOpt ? selectedOpt.textContent.trim() : 'Not selected'));
+
+                detailsBox.innerHTML = `
+                    <div><span class="font-bold text-slate-900">Student:</span> <span class="font-semibold text-emerald-900">${studentText}</span></div>
+                    <div><span class="font-bold text-slate-900">Book Title:</span> <span class="font-medium">${titleText}</span></div>
+                    <div><span class="font-bold text-slate-900">Serial #:</span> <span class="font-mono font-bold text-amber-700">${serialText}</span></div>
+                `;
+            }
+
+            backdrop.classList.remove('hidden');
+            return false;
+        }
+
+        function closeIssueConfirmModal() {
+            pendingIssueFormId = null;
+            const backdrop = document.getElementById('issue-confirm-backdrop');
+            if (backdrop) backdrop.classList.add('hidden');
+        }
+
+        function submitPendingIssueForm() {
+            if (!pendingIssueFormId) return;
+            const form = document.getElementById(pendingIssueFormId);
+            if (form) {
+                keepPopupOpen('issue');
                 form.submit();
             }
         }
